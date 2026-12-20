@@ -1,0 +1,53 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Restore signing key (kept in the Actions cache so updates install over older builds)
+        id: ks
+        uses: actions/cache@v4
+        with:
+          path: |
+            android/zgram-ci.jks
+            android/zgram-ci.pass
+          key: zgram-signing-key-v1
+      - name: Create signing key if none cached
+        if: steps.ks.outputs.cache-hit != 'true'
+        working-directory: android
+        run: |
+          PASS=$(openssl rand -hex 16)
+          echo "$PASS" > zgram-ci.pass
+          keytool -genkeypair -noprompt -keystore zgram-ci.jks -alias zgram -keyalg RSA -keysize 2048 -validity 36500 \
+            -storepass "$PASS" -keypass "$PASS" -dname "CN=Zgram, O=Zgram, C=IR"
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ZG_VERSION_CODE: ${{ github.run_number }}
+          ZG_KEYSTORE: ${{ github.workspace }}/android/zgram-ci.jks
+        run: |
+          export ZG_KS_PASS="$(cat zgram-ci.pass)"
+          gradle --no-daemon assembleRelease
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Zgram.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Zgram-apk, path: Zgram.apk }
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v4.0.${{ github.run_number }}
+          name: Zgram for Android 4.0 (build ${{ github.run_number }})
+          body: "Install: download **Zgram.apk**, open it, and allow “Install unknown apps” for your browser/file manager when Android asks."
+          files: Zgram.apk
+          make_latest: true

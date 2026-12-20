@@ -4,3 +4,9 @@ node_modules/
 .DS_Store
 android/
 *.apk
+*.jks
+*.keystore
+android/build/
+android/app/build/
+android/.gradle/
+zgram-ci.pass

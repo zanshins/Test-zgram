@@ -474,7 +474,10 @@
   }
   async function downloadFile(el) {
     el.classList.add('busy');
-    try { const url = await fetchBlob(el.dataset.cid, el.dataset.mid); const a = document.createElement('a'); a.href = url; a.download = el.dataset.name || 'file'; document.body.appendChild(a); a.click(); a.remove(); }
+    try {
+      const url = await fetchBlob(el.dataset.cid, el.dataset.mid);
+      if (window.ZgramAndroid && ZgramAndroid.saveBase64) { const bl = await (await fetch(url)).blob(); const fr = new FileReader(); await new Promise(r => { fr.onloadend = r; fr.readAsDataURL(bl); }); ZgramAndroid.saveBase64(el.dataset.name || 'file', bl.type || 'application/octet-stream', fr.result.split(',')[1]); el.classList.remove('busy'); return; }
+      const a = document.createElement('a'); a.href = url; a.download = el.dataset.name || 'file'; document.body.appendChild(a); a.click(); a.remove(); }
     catch (e) { toast('⚠️ ' + e.message); }
     el.classList.remove('busy');
   }

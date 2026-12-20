@@ -147,6 +147,7 @@ window.ZG = window.ZG || {};
     const hdr = th.v['--hdr-bg'].match(/#[0-9a-f]{6}/i);
     let m = document.querySelector('meta[name="theme-color"]');
     if (m && hdr) m.setAttribute('content', hdr[0]);
+    try { if (window.ZgramAndroid) ZgramAndroid.setBars(hdr ? hdr[0] : '#1F96D6', /^#[0-9a-f]{6}$/i.test(th.v['--bg']) ? th.v['--bg'] : '#FFFFFF', !th.dark); } catch (_) {}
     document.dispatchEvent(new CustomEvent('zg-theme', { detail: th }));
   };
   ZG.setTheme = function (id) { ls.set('zg_theme', id); ZG.applyTheme(); };

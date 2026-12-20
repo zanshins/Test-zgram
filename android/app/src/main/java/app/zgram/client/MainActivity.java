@@ -229,10 +229,24 @@ public class MainActivity extends Activity {
             try {
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
+                // Only real MIME types are usable; extensions like ".session" are not.
+                // Anything else falls back to */* so every file (e.g. a session file) is selectable.
+                java.util.ArrayList<String> mimes = new java.util.ArrayList<>();
+                boolean onlyMime = true;
                 String[] types = params.getAcceptTypes();
-                String t = (types != null && types.length > 0 && types[0] != null && !types[0].isEmpty()) ? types[0] : "*/*";
-                i.setType(t.contains(",") ? "*/*" : t);
-                if (types != null && types.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, types);
+                if (types != null) for (String raw : types) {
+                    if (raw == null) continue;
+                    for (String x : raw.split(",")) {
+                        x = x.trim();
+                        if (x.isEmpty()) continue;
+                        if (x.matches("[\\w.+-]+/[\\w.+*-]+")) mimes.add(x); else onlyMime = false;
+                    }
+                }
+                if (onlyMime && mimes.size() == 1) i.setType(mimes.get(0));
+                else if (onlyMime && mimes.size() > 1) { i.setType("*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, mimes.toArray(new String[0])); }
+                else i.setType("*/*");
+                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivityForResult(Intent.createChooser(i, null), REQ_FILE);
             } catch (Exception e) { filePathCallback = null; return false; }
             return true;
@@ -243,7 +257,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         if (req == REQ_FILE && filePathCallback != null) {
-            Uri[] r = (res == RESULT_OK && data != null && data.getData() != null) ? new Uri[]{data.getData()} : null;
+            Uri[] r = null;
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    r = new Uri[n];
+                    for (int k = 0; k < n; k++) r[k] = data.getClipData().getItemAt(k).getUri();
+                } else if (data.getData() != null) r = new Uri[]{data.getData()};
+            }
             filePathCallback.onReceiveValue(r);
             filePathCallback = null;
             return;

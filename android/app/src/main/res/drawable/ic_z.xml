@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#00000033" android:pathData="M30,33 L80,33 L80,43 L47,67 L81,67 L81,77 L28,77 L28,67 L61,43 L30,43 Z" android:translateX="1.5" android:translateY="2.5" />
-    <path android:fillColor="#FFFFFF" android:pathData="M30,33 L80,33 L80,43 L47,67 L81,67 L81,77 L28,77 L28,67 L61,43 L30,43 Z" />
+    <!-- soft ground shadow -->
+    <path android:fillColor="#33000A40" android:pathData="M33,38 L77,38 L77,47 L47,68 L78,68 L78,77 L31,77 L31,68 L61,47 L33,47 Z" android:translateX="2" android:translateY="3.5" />
+    <!-- extruded side -->
+    <path android:fillColor="#C9D8FF" android:pathData="M33,38 L77,38 L77,47 L47,68 L78,68 L78,77 L31,77 L31,68 L61,47 L33,47 Z" android:translateX="1" android:translateY="1.6" />
+    <!-- face -->
+    <path android:pathData="M33,38 L77,38 L77,47 L47,68 L78,68 L78,77 L31,77 L31,68 L61,47 L33,47 Z">
+        <aapt:attr name="android:fillColor" xmlns:aapt="http://schemas.android.com/aapt">
+            <gradient android:startX="30" android:startY="36" android:endX="80" android:endY="78" android:startColor="#FFFFFF" android:endColor="#E3ECFF" />
+        </aapt:attr>
+    </path>
+    <!-- spark -->
+    <path android:fillColor="#FFFFFF" android:pathData="M76,22 L77.6,26.4 L82,28 L77.6,29.6 L76,34 L74.4,29.6 L70,28 L74.4,26.4 Z" />
 </vector>

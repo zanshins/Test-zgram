@@ -2,24 +2,43 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"/>
 <meta name="theme-color" content="#2AABEE"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <meta name="description" content="Zgram messaging interface"/>
 <title>Zgram</title>
+<!-- Font is optional and non-blocking (Google Fonts can be slow or blocked in some regions) -->
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link rel="stylesheet" href="style.css"/>
+<link rel="stylesheet" href="zg-themes.css"/>
+<link rel="stylesheet" href="zg-ui.css"/>
+<link rel="stylesheet" href="zg-login.css"/>
+<link rel="stylesheet" href="zg-chats.css"/>
+<link rel="stylesheet" href="zg-messages.css"/>
+<link rel="stylesheet" href="zg-motion.css"/>
 <style>
-  /* Prevent flash of unstyled content */
-  body { opacity: 0; transition: opacity .15s; }
+  body { opacity: 0; transition: opacity .2s; }
   body.ready { opacity: 1; }
 </style>
 </head>
 <body>
 <script src="app.js"></script>
-<script>document.body.classList.add('ready');</script>
+<script src="zg-themes.js"></script>
+<script src="zg-login.js"></script>
+<script src="zg-chats.js"></script>
+<script src="zg-messages.js"></script>
+<script src="zg-info.js"></script>
+<script src="zg-gestures.js"></script>
+<script>
+  (function(){
+    try { if (window.ZG && ZG.boot) ZG.boot(); } catch(e){ console.error('[ZG boot]', e); }
+    try { window.zgMain(); } catch(e){ console.error('[zgMain]', e); }
+    document.body.classList.add('ready');
+  })();
+</script>
 </body>
 </html>

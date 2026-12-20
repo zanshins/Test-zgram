@@ -1,0 +1,40 @@
+/* ZGRAM v4 — motion */
+@media(max-width:720px){
+  .ca,.sb,.rp{transition:transform .34s var(--ease),opacity .34s var(--ease);will-change:transform}
+  .ca{box-shadow:-10px 0 34px rgba(0,0,0,.22)}
+  html[dir=rtl] .ca{box-shadow:10px 0 34px rgba(0,0,0,.22)}
+  .sb.slide-out{transform:translateX(-28%);opacity:.55;pointer-events:none}
+  html[dir=rtl] .sb.slide-out{transform:translateX(28%)}
+  .ca{transform:translateX(104%)}
+  html[dir=rtl] .ca{transform:translateX(-104%)}
+  .ca.slide-in,html[dir=rtl] .ca.slide-in{transform:none}
+  .rp{transition:transform .36s var(--ease)}
+  body.dragging-nav .sb{opacity:1}
+}
+@media(min-width:721px){
+  .chat-view.open .msgs{animation:zgFadeIn .25s ease}
+  .rp{transition:transform .34s var(--ease)}
+}
+.chat-list.anim .ci-wrap{animation:rowIn .42s var(--ease) both;animation-delay:calc(var(--i)*26ms)}
+@keyframes rowIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.msg-row.enter .bubble{animation:msgIn .34s var(--ease-spring) both}
+.msg-row.enter.out .bubble{transform-origin:bottom right}
+.msg-row.enter.in .bubble{transform-origin:bottom left}
+html[dir=rtl] .msg-row.enter.out .bubble{transform-origin:bottom left}
+html[dir=rtl] .msg-row.enter.in .bubble{transform-origin:bottom right}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px) scale(.88)}to{opacity:1;transform:none}}
+.sb-nav-btn{transition:transform .25s var(--ease-spring),color .25s}
+.sb-nav-btn.on svg{animation:navPop .4s var(--ease-spring)}
+@keyframes navPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.pill:active{transform:scale(.94)}
+.modal-card{transition:transform .32s var(--ease-spring),opacity .22s}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes zgPulse{50%{opacity:.4}}
+.ci-wrap.arch-row .ci{background:var(--bg)}
+/* touch: remove tap highlight delay & text selection while swiping */
+.msgs,.chat-list{touch-action:pan-y}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+[data-power-saving] *,[data-power-saving] *::before,[data-power-saving] *::after{animation:none!important}
+[data-power-saving] .date-sep-inner,[data-power-saving] .input-bar,[data-power-saving] .ctx-menu,[data-power-saving] .svc,[data-power-saving] .pin-bar{backdrop-filter:none!important}

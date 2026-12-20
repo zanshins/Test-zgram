@@ -2753,6 +2753,10 @@ async function doLogout(){
    LOGIN SCREEN
 ════════════════════════════════════════════════════════ */
 function buildLogin(){
+  if(window.ZG && typeof ZG.buildLogin==='function') return ZG.buildLogin();
+  return buildLoginLegacy();
+}
+function buildLoginLegacy(){
   document.body.innerHTML=`
 <div id="loginWrap">
   <div class="login-card">
@@ -2884,7 +2888,7 @@ function checkNativeConfig(){
   return true;
 }
 
-(async function main(){
+window.zgMain = async function main(){
   if (!checkNativeConfig()) return;
   const savedSess=localStorage.getItem('tg_session'),savedUser=localStorage.getItem('tg_user');
   if(savedSess&&savedUser){
@@ -2904,4 +2908,4 @@ function checkNativeConfig(){
       else{S.user=v.user;initApp();}
     }catch(_){localStorage.removeItem('tg_session');localStorage.removeItem('tg_user');buildLogin();}
   }else{buildLogin();}
-})();
+};

@@ -1,0 +1,90 @@
+/* ZGRAM v4 — login */
+#loginWrap.zgl,.zgl{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;align-items:center;background:var(--chat-wall)!important;background-size:auto,cover,cover,cover!important;background-repeat:repeat,no-repeat,no-repeat,no-repeat!important;color:var(--text);-webkit-overflow-scrolling:touch}
+.zgl-bg{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.zgl-bg .b1,.zgl-bg .b2,.zgl-bg .b3{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;will-change:transform}
+.zgl-bg .b1{width:62vmax;height:62vmax;left:-22vmax;top:-26vmax;background:radial-gradient(circle,var(--blue) 0%,transparent 66%);animation:zglDrift1 18s ease-in-out infinite alternate}
+.zgl-bg .b2{width:54vmax;height:54vmax;right:-20vmax;bottom:-20vmax;background:radial-gradient(circle,color-mix(in srgb,var(--blue) 55%,#ff5fa2) 0%,transparent 66%);animation:zglDrift2 22s ease-in-out infinite alternate}
+.zgl-bg .b3{width:38vmax;height:38vmax;left:30%;top:42%;background:radial-gradient(circle,color-mix(in srgb,var(--blue) 40%,#7b5cff) 0%,transparent 66%);opacity:.32;animation:zglDrift1 26s ease-in-out infinite alternate-reverse}
+@keyframes zglDrift1{to{transform:translate(9vmax,7vmax) scale(1.12)}}
+@keyframes zglDrift2{to{transform:translate(-8vmax,-6vmax) scale(1.1)}}
+.zgl-stars i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;opacity:0;transform:scale(var(--s));animation:zglTwinkle 4.6s ease-in-out infinite}
+@keyframes zglTwinkle{0%,100%{opacity:0}50%{opacity:.75}}
+
+.zgl-lang{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));inset-inline-end:16px;z-index:5;height:36px;min-width:44px;padding:0 14px;border-radius:18px;border:1px solid var(--glass-border);background:var(--glass-bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;transition:transform .2s}
+.zgl-lang:active{transform:scale(.94)}
+.zgl-main{position:relative;z-index:2;width:100%;max-width:420px;margin:auto;padding:calc(26px + env(safe-area-inset-top,0px)) 20px 18px;display:flex;flex-direction:column;align-items:center;min-height:min-content}
+
+/* ── 3D coin ── */
+.zg3d{position:relative;width:168px;height:168px;margin:6px 0 10px;flex-shrink:0}
+.zg3d-glow{position:absolute;inset:-34px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--blue) 70%,#fff) 0%,transparent 64%);opacity:.5;filter:blur(18px);animation:zgGlow 3.6s ease-in-out infinite}
+@keyframes zgGlow{0%,100%{opacity:.38;scale:.94}50%{opacity:.62;scale:1.06}}
+.zg3d-scene{position:absolute;inset:14px;perspective:720px}
+.zg3d-intro{width:100%;height:100%;transform-style:preserve-3d;animation:zgIntro 1.5s cubic-bezier(.16,1,.3,1) both}
+@keyframes zgIntro{from{transform:rotateY(-540deg) scale(.2);opacity:0}35%{opacity:1}to{transform:rotateY(0) scale(1);opacity:1}}
+.zg3d-obj{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;transform:rotateX(-6deg) rotateY(14deg)}
+.zg3d-l{position:absolute;inset:0;width:100%;height:100%;display:block;backface-visibility:visible}
+.zg3d-front{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.zg3d-ring{position:absolute;inset:-12px;border-radius:50%;border:1.5px solid color-mix(in srgb,#fff 55%,transparent);transform:rotateX(74deg) rotateZ(0);animation:zgRing 9s linear infinite;pointer-events:none;box-shadow:0 0 14px color-mix(in srgb,var(--blue) 50%,transparent)}
+.zg3d-ring.r2{inset:-30px;border-color:color-mix(in srgb,#fff 28%,transparent);transform:rotateX(74deg) rotateZ(120deg) rotateY(18deg);animation-duration:14s;animation-direction:reverse;box-shadow:none}
+.zg3d-ring i{position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 12px 3px #fff}
+@keyframes zgRing{to{transform:rotateX(74deg) rotateZ(360deg)}}
+.zg3d-ring.r2{animation-name:zgRing2}
+@keyframes zgRing2{to{transform:rotateX(74deg) rotateZ(480deg) rotateY(18deg)}}
+.zg3d-shadow{position:absolute;left:18%;right:18%;bottom:-18px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34),transparent);filter:blur(5px)}
+
+.zgl-title{font-size:40px;font-weight:800;letter-spacing:.5px;margin:8px 0 2px;line-height:1.1;background:linear-gradient(100deg,var(--text) 10%,var(--blue) 90%);-webkit-background-clip:text;background-clip:text;color:transparent;animation:zgUp .7s .25s cubic-bezier(.2,.9,.2,1) both}
+.zgl-sub{font-size:14.5px;color:var(--text2);margin-bottom:20px;text-align:center;animation:zgUp .7s .35s cubic-bezier(.2,.9,.2,1) both}
+@keyframes zgUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* ── glass card ── */
+.zgl-card{width:100%;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:26px;padding:16px;backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 60px -18px var(--shadow),0 2px 0 rgba(255,255,255,.25) inset;animation:zgUp .8s .45s cubic-bezier(.2,.9,.2,1) both}
+.zgl-tabs{position:relative;display:flex;gap:0;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--text) 7%,transparent);margin-bottom:14px}
+.zgl-tabs .zgl-ind{position:absolute;top:4px;bottom:4px;left:0;border-radius:11px;background:var(--bg);box-shadow:0 2px 8px var(--shadow);transition:transform .35s cubic-bezier(.3,1.2,.4,1),width .35s}
+.zgl .src-tab{position:relative;flex:1;background:none;border:none;padding:9px 6px;font:600 14px inherit;font-family:inherit;color:var(--text2);cursor:pointer;border-radius:11px;transition:color .2s}
+.zgl .src-tab.active{color:var(--text);background:none}
+.zgl .src-panel{display:none}
+.zgl .src-panel.active{display:block;animation:zgPanel .35s ease both}
+@keyframes zgPanel{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.zgl-inp{width:100%;resize:none;border:1.5px solid var(--border);border-radius:16px;padding:14px 15px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);background:color-mix(in srgb,var(--bg) 82%,transparent);outline:none;transition:border-color .2s,box-shadow .25s,background .2s;direction:ltr;text-align:left;word-break:break-all}
+.zgl-inp::placeholder{font-family:inherit;color:var(--text3);direction:inherit;text-align:start}
+html[dir="rtl"] .zgl-inp:placeholder-shown{direction:rtl;text-align:right}
+.zgl-inp:focus{border-color:var(--blue);box-shadow:0 0 0 4px color-mix(in srgb,var(--blue) 18%,transparent);background:var(--bg)}
+.zgl .type-hint{min-height:0;height:0;overflow:hidden;opacity:0;font-size:12.5px;font-weight:600;margin:0;transition:all .3s;padding:0 4px}
+.zgl .type-hint.show{height:auto;min-height:20px;opacity:1;margin-top:9px}
+.zgl .type-hint.ok{color:var(--blue)}
+.zgl .type-hint.warn{color:#e08a00}
+.zgl .type-hint.ok::before{content:'●';margin-inline-end:6px;font-size:9px;vertical-align:middle;animation:zgPulse 1.4s ease-in-out infinite}
+@keyframes zgPulse{50%{opacity:.35}}
+.zgl-drop{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 14px;text-align:center;border:2px dashed color-mix(in srgb,var(--text) 22%,transparent);border-radius:18px;color:var(--text2);font-size:13.5px;line-height:1.5;cursor:pointer;transition:all .25s;background:transparent}
+.zgl-drop svg{width:34px;height:34px;fill:var(--blue)}
+.zgl-drop:hover,.zgl-drop.over{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,transparent);transform:scale(1.01)}
+.zgl .file-loaded{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--blue) 10%,transparent);font-size:13.5px}
+.zgl .file-loaded.hidden{display:none}
+.zgl .file-loaded .ok{width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+.zgl .file-loaded .fn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.zgl .file-loaded button{background:none;border:none;color:var(--text2);cursor:pointer;font-size:15px}
+
+.zgl-btn{position:relative;overflow:hidden;width:100%;height:54px;margin-top:14px;border:none;border-radius:17px;cursor:pointer;color:#fff;font:700 16.5px inherit;font-family:inherit;letter-spacing:.3px;background:var(--accent-grad,var(--blue));box-shadow:0 10px 26px -6px color-mix(in srgb,var(--blue) 70%,transparent),0 1px 0 rgba(255,255,255,.35) inset;transition:transform .15s,box-shadow .25s,filter .2s}
+.zgl-btn:hover{filter:brightness(1.06)}
+.zgl-btn:active{transform:scale(.975)}
+.zgl-btn .sh{position:absolute;top:0;bottom:0;width:46%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-18deg);animation:zgSweep 3.4s 1.2s ease-in-out infinite}
+@keyframes zgSweep{0%{left:-60%}38%,100%{left:130%}}
+.zgl-btn .sp{position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;opacity:0;animation:spin .7s linear infinite}
+.zgl-btn:disabled{cursor:default;filter:saturate(.8)}
+.zgl-btn:disabled .t{opacity:0}
+.zgl-btn:disabled .sp{opacity:1}
+.zgl .ldr{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;font-size:13px;color:var(--text2)}
+.zgl .ldr.hidden{display:none}
+.zgl .ldr .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--blue);animation:spin .7s linear infinite}
+.zgl .err-box{margin-top:12px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#ff3b30 12%,transparent);border:1px solid color-mix(in srgb,#ff3b30 35%,transparent);color:#d92d20;font-size:13px;line-height:1.55;white-space:pre-line}
+.zgl .err-box.hidden{display:none}
+.zgl .err-box.shake{animation:zgShake .5s}
+@keyframes zgShake{15%{transform:translateX(-8px)}30%{transform:translateX(7px)}45%{transform:translateX(-5px)}60%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+[data-dark] .zgl .err-box{color:#ff8a80}
+
+.zgl-themes{position:relative;z-index:2;display:flex;gap:10px;justify-content:center;padding:6px 0 calc(22px + env(safe-area-inset-bottom,0px));animation:zgUp .8s .7s both}
+.zgl-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--bg);cursor:pointer;box-shadow:0 2px 8px var(--shadow);transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+.zgl-dot:hover{transform:scale(1.2)}
+.zgl-dot.on{transform:scale(1.28);box-shadow:0 0 0 2px var(--blue),0 4px 12px var(--shadow)}
+@media (max-height:700px){.zg3d{width:128px;height:128px}.zgl-title{font-size:32px}.zgl-sub{margin-bottom:12px}}
+@media (prefers-reduced-motion:reduce){.zgl *{animation-duration:.01ms!important;animation-iteration-count:1!important}}

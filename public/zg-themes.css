@@ -1,0 +1,40 @@
+/* ZGRAM v4 — theme-driven surfaces, avatars, gallery */
+html.zg-theming *,html.zg-theming *::before,html.zg-theming *::after{transition:background-color .4s ease,background .4s ease,color .4s ease,border-color .4s ease,box-shadow .4s ease,fill .4s ease!important}
+
+body{font-family:'Vazirmatn','Inter','Roboto',-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,system-ui,sans-serif;background:var(--bg)}
+
+/* header / nav / chat wall follow the theme */
+.sb-hdr,.chat-hdr,.rp-hdr{background:var(--hdr-bg);color:var(--hdr-text)}
+.ca-bg{background-image:var(--chat-wall);background-size:auto,cover,cover,cover;background-repeat:repeat,no-repeat,no-repeat,no-repeat;background-position:0 0,center,center,center}
+.ca-bg[style*="background"]{background-repeat:no-repeat}
+.sb-nav{background:var(--glass-bg)!important;border-color:var(--glass-border)!important;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7)}
+.sb-nav-btn::before{background:var(--accent-grad,linear-gradient(135deg,var(--blue),var(--blue-dark)))}
+.pill.on{background:var(--accent-grad,var(--blue))}
+
+/* ── generative avatars ── */
+.zg-av{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;border-radius:inherit;isolation:isolate}
+.zg-av-art{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.zg-av b{position:relative;z-index:1;font-weight:700;letter-spacing:.3px;text-shadow:0 1px 3px rgba(0,0,0,.22);font-size:1em}
+.zg-av-img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;animation:zgFadeIn .35s ease both}
+@keyframes zgFadeIn{from{opacity:0}to{opacity:1}}
+
+/* ── theme gallery (Appearance) ── */
+.zg-th-auto{display:flex;align-items:center;gap:12px;padding:6px 16px 12px}
+.zg-th-auto .tog-info{flex:1}
+.zg-th-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:0 16px 18px}
+.zg-th{position:relative;border:2px solid var(--border);border-radius:18px;padding:8px;background:var(--bg2);cursor:pointer;font-family:inherit;color:var(--text);text-align:center;transition:transform .25s cubic-bezier(.2,.9,.3,1.2),border-color .2s,box-shadow .25s}
+.zg-th:hover{transform:translateY(-2px)}
+.zg-th:active{transform:scale(.97)}
+.zg-th.on{border-color:var(--blue);box-shadow:0 6px 20px color-mix(in srgb,var(--blue) 32%,transparent)}
+.zg-th-prev{display:block;height:104px;border-radius:12px;overflow:hidden;background:var(--p-bg);position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.zg-th-prev i{display:block}
+.zg-th-prev .h{height:22px;background:var(--p-hdr)}
+.zg-th-prev .w{position:absolute;left:0;right:0;top:22px;bottom:0;background:var(--p-wall);background-size:auto,cover,cover,cover;padding:9px 8px;display:flex;flex-direction:column;gap:6px}
+.zg-th-prev u{display:block;height:15px;border-radius:9px;width:58%}
+.zg-th-prev u.in{background:var(--p-in);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.zg-th-prev u.out{background:var(--p-out);align-self:flex-end;width:50%;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.zg-th-prev u.s{width:34%}
+.zg-th em{display:block;font-style:normal;font-weight:600;font-size:13px;margin-top:8px}
+.zg-th b{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;transform:scale(0);transition:transform .3s cubic-bezier(.2,1.4,.4,1);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.zg-th.on b{transform:scale(1)}
+html[dir="rtl"] .zg-th b{right:auto;left:14px}

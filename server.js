@@ -8,12 +8,15 @@ const { parseSQLiteSessionFile, toTelethonString, toPyrogramString, DC_IPS } = r
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: '20mb' }));
+app.use(express.json({ limit: '42mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const API_ID   = parseInt(process.env.API_ID   || '2040');
 const API_HASH = process.env.API_HASH           || 'b18441a1ff607e10a989891a5462e627';
 const clients  = new Map(); // sessionKey → TelegramClient
+
+// Zgram v4 extended API — registered first so its /api/dialogs and /api/messages take precedence.
+require('./zg-api')(app, { getClient: (k) => getClient(k), Api });
 
 /* ══════════════════════════════════════
    SESSION TYPE DETECTOR

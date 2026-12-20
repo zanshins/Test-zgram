@@ -379,6 +379,7 @@
   ZG.closeChat = closeChatUIImpl;
 
   /* ───── create / join ───── */
+  ZG.openCreate = openCreate;
   function openCreate(kind) {
     const isG = kind === 'group';
     const users = S.dialogs.filter(c => c.type === 'user');
@@ -398,6 +399,7 @@
     };
     setTimeout(() => $('nwTitle').focus(), 80);
   }
+  ZG.openJoinLink = openJoinLink;
   function openJoinLink() {
     openModal(t('join_link'), `<input class="inp" id="jlIn" placeholder="${t('link_ph')}" dir="ltr" autocomplete="off"/>`,
       `<button class="modal-btn secondary" onclick="closeModal()">${t('cancel')}</button><button class="modal-btn" id="jlGo">${t('join')}</button>`);

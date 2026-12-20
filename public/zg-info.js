@@ -3,15 +3,16 @@
   'use strict';
   const t = (k, v) => ZG.t(k, v), E = s => ZG.esc(s), fa = () => S.lang === 'fa';
   ZG.addStrings({
-    en: { i_info: 'Info', i_username: 'Username', i_link: 'Invite link', i_about: 'About', i_phone: 'Phone', i_members: 'Members', i_media: 'Media', i_files: 'Files', i_links: 'Links', i_voice: 'Voice', i_more: 'Load more', i_none: 'Nothing here yet', i_search: 'Search', i_notif: 'Notifications', i_leave: 'Leave', i_delete: 'Delete', i_owner: 'owner', i_admin: 'admin', i_online: 'online', i_copied: 'Copied', i_join: 'Join', i_type_channel: 'Channel', i_type_group: 'Group', i_type_bot: 'Bot', i_type_user: 'Private chat', i_subs: 'subscribers', i_mem: 'members', i_msg: 'Message' },
-    fa: { i_info: 'اطلاعات', i_username: 'نام‌کاربری', i_link: 'لینک دعوت', i_about: 'درباره', i_phone: 'تلفن', i_members: 'اعضا', i_media: 'رسانه', i_files: 'فایل‌ها', i_links: 'لینک‌ها', i_voice: 'صدا', i_more: 'بیشتر', i_none: 'هنوز چیزی نیست', i_search: 'جستجو', i_notif: 'اعلان‌ها', i_leave: 'ترک', i_delete: 'حذف', i_owner: 'مالک', i_admin: 'ادمین', i_online: 'آنلاین', i_copied: 'کپی شد', i_join: 'عضویت', i_type_channel: 'کانال', i_type_group: 'گروه', i_type_bot: 'ربات', i_type_user: 'چت خصوصی', i_subs: 'مشترک', i_mem: 'عضو', i_msg: 'پیام' },
+    en: { i_info: 'Info', i_msg: 'Message', i_username: 'Username', i_link: 'Invite link', i_about: 'About', i_phone: 'Phone', i_members: 'Members', i_media: 'Media', i_files: 'Files', i_links: 'Links', i_voice: 'Voice', i_more: 'Load more', i_none: 'Nothing here yet', i_search: 'Search', i_notif: 'Notifications', i_leave: 'Leave', i_delete: 'Delete', i_owner: 'owner', i_admin: 'admin', i_online: 'online', i_copied: 'Copied', i_join: 'Join', i_type_channel: 'Channel', i_type_group: 'Group', i_type_bot: 'Bot', i_type_user: 'Private chat', i_subs: 'subscribers', i_mem: 'members', i_msg: 'Message' },
+    fa: { i_info: 'اطلاعات', i_msg: 'پیام', i_username: 'نام‌کاربری', i_link: 'لینک دعوت', i_about: 'درباره', i_phone: 'تلفن', i_members: 'اعضا', i_media: 'رسانه', i_files: 'فایل‌ها', i_links: 'لینک‌ها', i_voice: 'صدا', i_more: 'بیشتر', i_none: 'هنوز چیزی نیست', i_search: 'جستجو', i_notif: 'اعلان‌ها', i_leave: 'ترک', i_delete: 'حذف', i_owner: 'مالک', i_admin: 'ادمین', i_online: 'آنلاین', i_copied: 'کپی شد', i_join: 'عضویت', i_type_channel: 'کانال', i_type_group: 'گروه', i_type_bot: 'ربات', i_type_user: 'چت خصوصی', i_subs: 'مشترک', i_mem: 'عضو', i_msg: 'پیام' },
   });
   const KINDS = { media: 'photo', files: 'file', links: 'link', voice: 'voice' };
   const bytes = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n > 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
-  let tab = 'media', cache = {}, curId = null;
+  let tab = 'media', cache = {}, curId = null, curChat = null;
 
-  window.renderChatInfo = async function () {
-    const chat = S.activeChatObj; if (!chat) { renderSettings(); return; }
+  window.renderChatInfo = async function (arg) {
+    const chat = (arg && arg.id) ? arg : S.activeChatObj; if (!chat) { renderSettings(); return; }
+    curChat = chat;
     const id = chat.id, st = ZG.st.info[id] || {};
     curId = id; cache = {}; tab = 'media';
     $('rpTitle').textContent = t('i_info');
@@ -19,13 +20,13 @@
     const typeLbl = t('i_type_' + chat.type);
     body.innerHTML = `<div class="zi-hero"><div class="zi-av" id="ziAv">${avatarBlock(chat.id, chat.name)}</div><div class="zi-name">${E(chat.name)}</div>
       <div class="zi-sub">${sub ? Number(sub).toLocaleString(fa() ? 'fa' : 'en') + ' ' + t(chat.type === 'channel' ? 'i_subs' : 'i_mem') : E(typeLbl)}</div></div>
-      <div class="zi-acts"><button class="zi-act" data-a="search">${IC.search}${t('i_search')}</button><button class="zi-act" data-a="mute">${chat.muted ? IC.unmute : IC.mute}${chat.muted ? t('unmute') : t('mute')}</button>
+      <div class="zi-acts">${chat !== S.activeChatObj ? `<button class="zi-act" data-a="msg">${IC.chat}${t('i_msg')}</button>` : `<button class="zi-act" data-a="search">${IC.search}${t('i_search')}</button>`}<button class="zi-act" data-a="mute">${chat.muted ? IC.unmute : IC.mute}${chat.muted ? t('unmute') : t('mute')}</button>
       ${chat.preview && !(st.isMember || chat.isMember) ? `<button class="zi-act" data-a="join">${IC.link}${t('i_join')}</button>` : `<button class="zi-act dng" data-a="leave">${IC.trash}${chat.type === 'channel' || chat.type === 'group' ? t('i_leave') : t('i_delete')}</button>`}</div>
       <div class="zi-sec" id="ziRows"></div><div class="zi-sec" id="ziTabsWrap"></div>`;
     hydrateAvatars(body);
     body.onclick = onClick;
     paintRows(chat, st); paintTabs(chat);
-    if (!ZG.st.info[id]) { await ZG.loadInfo(chat); if (curId === id && S.activeChatObj === chat) { const s2 = ZG.st.info[id] || {}; paintRows(chat, s2); } }
+    if (!ZG.st.info[id]) { await ZG.loadInfo(chat); if (curId === id && curChat === chat) { const s2 = ZG.st.info[id] || {}; paintRows(chat, s2); } }
   };
   function row(icon, val, lbl, copy) { return `<div class="zi-row" ${copy ? `data-copy="${E(copy)}"` : ''}><span class="zi-i">${icon}</span><div><div class="zi-v" dir="auto">${E(val)}</div><div class="zi-l">${lbl}</div></div></div>`; }
   function paintRows(chat, st) {
@@ -71,17 +72,18 @@
     b.innerHTML = h; ZG.observeThumbs(b); hydrateAvatars(b);
   }
   async function onClick(e) {
-    const chat = S.activeChatObj; if (!chat) return;
+    const chat = curChat; if (!chat) return;
     const tb = e.target.closest('.zi-tab'); if (tb) { tab = tb.dataset.tab; qA('.zi-tab').forEach(x => x.classList.toggle('on', x === tb)); moveInd(); loadTab(chat); return; }
     if (e.target.closest('[data-more]')) { loadTab(chat, true); return; }
     const cp = e.target.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast(t('i_copied'))).catch(() => {}); return; }
     const mem = e.target.closest('.zi-mem'); if (mem) { openUserProfile(mem.dataset.u, mem.dataset.n); return; }
-    const j = e.target.closest('[data-j]'); if (j) { $('rpClose').click(); setTimeout(() => ZG.jumpToMsg(j.dataset.j), 380); return; }
+    const j = e.target.closest('[data-j]'); if (j) { (ZG.closeRp||(()=>$('rpClose').click()))(); setTimeout(() => ZG.jumpToMsg(j.dataset.j), 380); return; }
     const a = e.target.closest('.zi-act'); if (!a) return;
     const k = a.dataset.a;
-    if (k === 'search') { $('rpClose').click(); setTimeout(() => $('searchChatBtn').click(), 300); }
-    else if (k === 'mute') { await ZG.chatActions.mute(chat); renderChatInfo(); }
-    else if (k === 'leave') { $('rpClose').click(); ZG.chatActions.del(chat); }
+    if (k === 'msg') { (ZG.closeRp||(()=>$('rpClose').click()))(); const id = chat.id; setTimeout(() => { try { ZG.closeChat && 0; } catch (_) {} openChat(id); }, 120); }
+    else if (k === 'search') { (ZG.closeRp||(()=>$('rpClose').click()))(); setTimeout(() => $('searchChatBtn').click(), 300); }
+    else if (k === 'mute') { await ZG.chatActions.mute(chat); renderChatInfo(chat); }
+    else if (k === 'leave') { (ZG.closeRp||(()=>$('rpClose').click()))(); ZG.chatActions.del(chat); }
     else if (k === 'join') { const r = await ZG.act('join', chat.username ? { target: '@' + chat.username } : { chatId: chat.apiId || chat.id }); if (r) { chat.isMember = true; toast('✓'); ZG.refreshDialogs(); ZG.loadInfo(chat); renderChatInfo(); } }
   }
   const _open = window.openChatOrUserInfo;

@@ -495,6 +495,32 @@ module.exports = function registerZgramApi(app, { getClient, Api }) {
     await c.invoke(new Api.messages.MarkDialogUnread({ unread: !!b.unread, peer: new Api.InputDialogPeer({ peer }) }));
     return { success: true };
   });
+  route('username-check', async (c, b) => {
+    const u = String(b.username || '').replace(/^@/, '');
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(u)) return { ok: false, reason: 'invalid' };
+    try {
+      const ok = await c.invoke(new Api.account.CheckUsername({ username: u }));
+      return { ok: !!ok, reason: ok ? 'free' : 'taken' };
+    } catch (e) {
+      const m = String(e.errorMessage || e.message || '');
+      if (/OCCUPIED/.test(m)) return { ok: false, reason: 'taken' };
+      if (/INVALID|PURCHASE/.test(m)) return { ok: false, reason: 'invalid' };
+      throw e;
+    }
+  });
+  route('username-set', async (c, b) => {
+    const u = String(b.username || '').replace(/^@/, '');
+    if (u && !/^[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(u)) throw new Error('نام‌کاربری نامعتبر است');
+    await c.invoke(new Api.account.UpdateUsername({ username: u }));
+    const me = await c.getMe();
+    return { success: true, username: me.username || '' };
+  });
+  route('birthday-set', async (c, b) => {
+    const d = Number(b.day), m = Number(b.month), y = b.year ? Number(b.year) : undefined;
+    if (!d) { await c.invoke(new Api.account.UpdateBirthday({})); return { success: true }; }
+    await c.invoke(new Api.account.UpdateBirthday({ birthday: new Api.Birthday({ day: d, month: m, year: y }) }));
+    return { success: true };
+  });
   route('mute', async (c, b) => {
     const peer = await c.getInputEntity(b.chatId);
     await c.invoke(new Api.account.UpdateNotifySettings({

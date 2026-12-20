@@ -1,0 +1,1 @@
+-keepclassmembers class app.zgram.client.MainActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }

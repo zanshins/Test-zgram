@@ -38,7 +38,13 @@ jobs:
           ZG_KEYSTORE: ${{ github.workspace }}/android/zgram-ci.jks
         run: |
           export ZG_KS_PASS="$(cat zgram-ci.pass)"
-          gradle --no-daemon assembleRelease
+          set +e
+          gradle --no-daemon --console=plain assembleRelease > build.log 2>&1
+          code=$?
+          if [ $code -ne 0 ]; then
+            grep -nE "error:|e: |What went wrong|Execution failed|Caused by|AAPT|not found|FAILED|Could not" -A2 build.log | head -40 | sed 's/^/::error::/' | tr -d '\r'
+          fi
+          exit $code
       - name: Name the APK
         run: cp android/app/build/outputs/apk/release/app-release.apk Zgram.apk
       - uses: actions/upload-artifact@v4

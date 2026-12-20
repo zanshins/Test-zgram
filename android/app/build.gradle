@@ -7,7 +7,7 @@ android {
         applicationId 'app.zgram.client'
         minSdk 26
         targetSdk 34
-        versionCode (System.getenv('ZG_VERSION_CODE') ?: '40').toInteger()
+        versionCode Integer.parseInt(System.getenv('ZG_VERSION_CODE') ?: '40')
         versionName '4.0.0'
         // The Zgram server the app talks to (Node + GramJS backend).
         buildConfigField 'String', 'ZGRAM_URL', '"https://telegraph-final-production.up.railway.app/"'

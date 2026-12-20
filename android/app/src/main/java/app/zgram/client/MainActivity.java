@@ -101,8 +101,22 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (offlineShown) { moveTaskToBack(true); return; }
-        // The web app pushes a history entry when a chat opens, so "back" closes chat → panel → viewer first.
-        if (web.canGoBack()) web.goBack(); else moveTaskToBack(true);
+        // Ask the web app to step back first: viewer -> menu -> sub-menu -> panel -> chat -> filters.
+        web.evaluateJavascript("(function(){try{return !!(window.zgBack&&window.zgBack())}catch(e){return false}})()", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String v) {
+                if ("true".equals(v)) { lastBack = 0; return; }
+                long now = System.currentTimeMillis();
+                if (now - lastBack < 2000) { finish(); return; }
+                lastBack = now;
+                android.widget.Toast.makeText(MainActivity.this, exitHint(), android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private long lastBack = 0;
+    private String exitHint() {
+        String l = java.util.Locale.getDefault().getLanguage();
+        return "fa".equals(l) ? "برای خروج دوباره بزنید" : "Press back again to exit";
     }
 
     private boolean online() {
@@ -206,6 +220,12 @@ public class MainActivity extends Activity {
             Uri u = req.getUrl();
             String host = u.getHost();
             if ("https".equals(u.getScheme()) && host != null && host.equals(baseHost)) return false;
+            // Telegram links open inside Zgram (channel / group / invite) instead of leaving the app.
+            if (host != null && (host.equals("t.me") || host.equals("www.t.me") || host.equals("telegram.me") || host.equals("telegram.dog")) || "tg".equals(u.getScheme())) {
+                final String js = "window.ZG&&ZG.openTme&&ZG.openTme(" + org.json.JSONObject.quote(u.toString()) + ")";
+                web.post(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
+                return true;
+            }
             try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException ignored) { }
             return true;
         }

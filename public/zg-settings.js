@@ -35,7 +35,9 @@
     m_newgroup: ['New Group', 'گروه جدید'], m_newchannel: ['New Channel', 'کانال جدید'], m_join: ['Join by Link', 'عضویت با لینک'], m_night: ['Night Mode', 'حالت شب'],
     m_search: ['Search', 'جستجو'], m_mute: ['Mute', 'بی‌صدا'], m_unmute: ['Unmute', 'صدادار'], m_info: ['View Info', 'مشاهده اطلاعات'], m_sched: ['Scheduled Messages', 'پیام‌های زمان‌بندی‌شده'],
     m_clear: ['Clear History', 'پاک کردن تاریخچه'], m_delete: ['Delete Chat', 'حذف چت'], m_leave: ['Leave', 'ترک کردن'], m_pin: ['Pin', 'سنجاق'], m_unpin: ['Unpin', 'برداشتن سنجاق'],
-    m_bg: ['Change Background', 'تغییر پس‌زمینه'],
+    m_bg: ['Change Background', 'تغییر پس‌زمینه'], s_search: ['Search settings', 'جستجو در تنظیمات'], s_copyuser: ['Copy username', 'کپی نام‌کاربری'], s_copylink: ['Copy link', 'کپی لینک'],
+    s_exit: ['Press back again to exit', 'برای خروج دوباره بزنید'], s_joinq: ['Join this chat?', 'به این چت بپیوندید؟'], s_joinbtn: ['Join', 'عضویت'], s_notfound: ['Chat not found', 'چت پیدا نشد'], s_askq: ['Ask a Question', 'پرسیدن سوال'],
+    s_nores: ['Nothing found', 'چیزی پیدا نشد'], s_invite: ['Invite Friends', 'دعوت دوستان'],
   };
   const en = {}, faS = {}; for (const k in L) { en[k] = L[k][0]; faS[k] = L[k][1]; }
   ZG.addStrings({ en, fa: faS });
@@ -57,14 +59,14 @@
     const rp = $('rp'), body = $('rpBody');
     guard = null; ZG._rpFill = false;
     body.classList.remove('zs-fill'); body.onclick = null;
-    $('rpEdit').style.display = 'none'; $('rpEdit').onclick = null; $('rpEdit').classList.remove('zs-save');
+    $('rpEdit').style.display = 'none'; $('rpEdit').onclick = null; $('rpEdit').classList.remove('zs-save'); ZG.hideMore();
     if (MY[page]) {
       rp.classList.add('open');
       const nav = NAVOF(page); qA('.sb-nav-btn').forEach(b => { const a = b.dataset.nav === nav; b.classList.toggle('on', a); b.setAttribute('aria-current', a ? 'page' : 'false'); });
       MY[page](arg);
     } else legacyOpen(page);
     if (ZG._rpFill) body.classList.add('zs-fill');
-    body.scrollTop = 0;
+    body.scrollTop = 0; ZG.decorate && ZG.decorate();
     if (dir && dir !== 'none' && !ZG.reduced()) {
       body.classList.remove('zs-fwd', 'zs-back'); void body.offsetWidth; body.classList.add(dir === 'back' ? 'zs-back' : 'zs-fwd');
       clearTimeout(show._t); show._t = setTimeout(() => body.classList.remove('zs-fwd', 'zs-back'), 340);
@@ -104,7 +106,8 @@
 
   const FN = {
     logout: () => doLogout(), copysess: () => copySession(),
-    channel: () => window.open('https://t.me/zanshin_channel', '_blank', 'noopener'),
+    channel: () => ZG.openTme('https://t.me/zanshin_channel'),
+    invite: () => { const l = location.origin; navigator.clipboard.writeText(l).then(() => toast_(t('i_copied'))).catch(() => {}); },
     photo: () => ZG.pickPhoto(), share: () => { const u = S.user || {}; const link = u.username ? 'https://t.me/' + u.username : ''; if (!link) { openRp('username'); return; } navigator.clipboard.writeText(link).then(() => toast_(t('i_copied'))).catch(() => {}); },
     saved: () => { ZG.closeRp(); try { openChat(String(S.user.id)); } catch (_) {} },
     editbio: () => openRp('editProfile', { focus: 'bio' }),
@@ -123,17 +126,19 @@
     hdrEdit(IC.edit, () => openRp('editProfile'));
     const ps = S.powerSaving ? t('s_on') : t('s_off');
     $('rpBody').innerHTML = `
-      <div class="zs-hero" style="--hc:${aColor(nm)}">
-        <div class="zs-hero-bg"></div>
-        <button class="zs-av" data-fn="photo" aria-label="${t('s_setphoto')}"><span class="zs-avi">${avatarBlock(u.id, nm)}</span><span class="zs-cam">${IC.camera || IC.photo}</span></button>
-        <div class="zs-name" dir="auto">${E(nm)}</div>
-        <div class="zs-sub" dir="auto">${E([phoneFmt(u.phone), u.username ? '@' + u.username : ''].filter(Boolean).join(' · '))}</div>
-        <div class="zs-quick">
-          <button data-fn="photo"><span>${IC.camera || IC.photo}</span>${t('s_setphoto')}</button>
-          <button data-go="editProfile"><span>${IC.edit}</span>${t('s_edit')}</button>
-          <button data-go="profile"><span>${IC.person}</span>${t('s_myprofile')}</button>
+      <div class="zs-cover" style="--hc:${aColor(nm)}"><div class="zs-cover-bg"></div><div class="zs-cover-scrim"></div>
+        <div class="zs-cover-in">
+          <div class="zs-av" data-fn="viewav" role="button"><span class="zs-avi">${avatarBlock(u.id, nm)}</span><button class="zs-cam" data-fn="photo" aria-label="${t('s_setphoto')}">${IC.camera || IC.photo}</button></div>
+          <div class="zs-name" dir="auto">${E(nm)}</div>
+          <div class="zs-sub" dir="auto">${E([phoneFmt(u.phone), u.username ? '@' + u.username : ''].filter(Boolean).join(' · '))}</div>
+          <div class="zs-quick">
+            <button data-fn="photo"><span>${IC.camera || IC.photo}</span>${t('s_setphoto')}</button>
+            <button data-go="editProfile"><span>${IC.edit}</span>${t('s_edit')}</button>
+            <button data-go="profile"><span>${IC.person}</span>${t('s_myprofile')}</button>
+          </div>
         </div>
       </div>
+      <div class="zs-search"><span>${IC.search}</span><input id="zsSS" placeholder="${t('s_search')}" autocomplete="off"></div>
       ${grp(
         item({ icon: IC.phone, color: 'green', title: phoneFmt(u.phone) || '—', sub: t('s_phone'), copy: phoneFmt(u.phone), nochev: true }) +
         item({ icon: IC.id, color: 'blue', title: u.username ? '@' + u.username : t('s_nousername'), sub: t('s_username'), go: 'username' }) +
@@ -156,6 +161,8 @@
         item({ icon: IC.download, color: 'gray', title: t('s_backup'), go: 'backup' }))}
       ${grp(
         item({ icon: IC.link, color: 'blue', title: t('s_channel'), sub: 't.me/zanshin_channel', fn: 'channel' }) +
+        item({ icon: IC.chat, color: 'teal', title: t('s_askq'), fn: 'channel' }) +
+        item({ icon: IC.people, color: 'pink', title: t('s_invite'), fn: 'invite', nochev: true }) +
         item({ icon: IC.copy, color: 'gray', title: t('s_copysess'), fn: 'copysess', nochev: true }), t('s_help'))}
       ${grp(item({ icon: IC.logout, color: 'red', title: t('s_logout'), fn: 'logout', danger: true, nochev: true }))}
       <div class="zs-foot">Zgram 5.0 · Telegram API</div>`;
@@ -174,16 +181,17 @@
     if (bd) rows.push(item({ icon: IC.clock, color: 'pink', title: bdText(bd), sub: t('s_birthday'), go: 'editProfile', nochev: true }));
     rows.push(item({ icon: IC.key || IC.id, color: 'gray', title: String(u.id || ''), sub: t('s_userid'), copy: String(u.id || ''), nochev: true }));
     $('rpBody').innerHTML = `
-      <div class="zs-prof" style="--hc:${aColor(nm)}">
-        <div class="zs-prof-bg"></div>
-        <div class="zs-prof-av">${avatarBlock(u.id, nm)}</div>
-        <div class="zs-name" dir="auto">${E(nm)}</div>
-        <div class="zs-sub">${t('s_online')}</div>
-        <div class="zs-quick wide">
-          <button data-go="editProfile"><span>${IC.edit}</span>${t('s_edit')}</button>
-          <button data-fn="photo"><span>${IC.camera || IC.photo}</span>${t('s_setphoto')}</button>
-          <button data-fn="share"><span>${IC.link}</span>${t('s_share')}</button>
-          <button data-go="settings"><span>${IC.settings}</span>${t('s_settings')}</button>
+      <div class="zs-cover tall" style="--hc:${aColor(nm)}"><div class="zs-cover-bg"></div><div class="zs-cover-scrim"></div>
+        <div class="zs-cover-in">
+          <div class="zs-prof-av" data-fn="viewav" role="button">${avatarBlock(u.id, nm)}</div>
+          <div class="zs-name" dir="auto">${E(nm)}</div>
+          <div class="zs-sub">${t('s_online')}</div>
+          <div class="zs-quick wide">
+            <button data-go="editProfile"><span>${IC.edit}</span>${t('s_edit')}</button>
+            <button data-fn="photo"><span>${IC.camera || IC.photo}</span>${t('s_setphoto')}</button>
+            <button data-fn="share"><span>${IC.link}</span>${t('s_share')}</button>
+            <button data-go="settings"><span>${IC.settings}</span>${t('s_settings')}</button>
+          </div>
         </div>
       </div>
       <div class="zs-blocks">${rows.map(r => `<div class="zs-block">${r}</div>`).join('')}</div>
@@ -538,6 +546,7 @@
     ]);
   }
 
+  ZG.rpBack = back; ZG.paintWp = paintWp; ZG.wpGet = wpGet; ZG.menu = menu; ZG.FN = FN; ZG.rpTop = () => stack[stack.length - 1]; ZG.rpOpen = () => $('rp').classList.contains('open'); ZG.rpDepth = () => stack.length;
   /* ───────────── wiring ───────────── */
   const _bind = window.bindEvents;
   window.bindEvents = function () {

@@ -144,3 +144,56 @@ html[data-zs-noanim] *,html[data-zs-noanim] *::before,html[data-zs-noanim] *::af
 #ctxMenu.zs-menu{min-width:230px;padding:6px;border-radius:16px;backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 12px 40px rgba(0,0,0,.28);animation:zsPop .18s cubic-bezier(.2,.9,.3,1.2);transform-origin:top right}
 #ctxMenu.zs-menu .ctx-item{border-radius:10px;gap:12px}
 @keyframes zsPop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+
+/* ═════ v5.1 — cover hero (uses the chat wallpaper), glass buttons, 3D, scroll motion ═════ */
+.zs-cover,.zi-hero.zs-cover{position:relative;overflow:hidden;color:#fff;text-align:center;padding:26px 16px 18px;background:#222;isolation:isolate}
+.zs-cover.tall{padding-top:34px}
+.zs-cover-bg{position:absolute;inset:0;z-index:-2;background:linear-gradient(160deg,var(--hc),color-mix(in srgb,var(--hc) 45%,#14143a));background-size:cover;background-position:center}
+.zs-cover-bg:not(.zs-wp-on)::after{content:'';position:absolute;inset:0;background:radial-gradient(260px 200px at 18% 12%,rgba(255,255,255,.28),transparent 70%),radial-gradient(320px 240px at 90% 90%,rgba(0,0,0,.28),transparent 70%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='90'><g fill='white' opacity='.10'><circle cx='12' cy='14' r='2'/><circle cx='58' cy='40' r='1.5'/><circle cx='30' cy='70' r='2.2'/><circle cx='78' cy='76' r='1.4'/></g></svg>")}
+.zs-cover-scrim{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,.05) 40%,rgba(0,0,0,.45) 100%)}
+.zs-cover-in{position:relative;transform:translateY(calc(var(--sp,0)*-18px));transition:transform .08s linear}
+.zs-cover .zs-av,.zs-cover .zs-prof-av,.zi-hero.zs-cover .zi-av{transform-style:preserve-3d;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .1s;opacity:calc(1 - var(--sp,0)*.85);will-change:transform}
+.zs-cover .zs-av{margin-bottom:0}
+.zs-cover .zs-prof-av{width:112px;height:112px;border:3px solid rgba(255,255,255,.85);box-shadow:0 14px 36px rgba(0,0,0,.4),0 0 0 8px rgba(255,255,255,.12);cursor:pointer}
+.zs-cover .zs-av{box-shadow:0 12px 32px rgba(0,0,0,.4),0 0 0 6px rgba(255,255,255,.14)}
+.zs-cover .zs-name,.zi-hero.zs-cover .zi-name{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.zs-cover .zs-sub,.zi-hero.zs-cover .zi-sub{color:rgba(255,255,255,.86);text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.zs-cover .zs-quick button,.zi-acts.on-cover .zi-act{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.zs-cover .zs-quick button:active,.zi-acts.on-cover .zi-act:active{background:rgba(255,255,255,.32)}
+.zi-hero.zs-cover{padding:24px 16px 6px}
+.zi-hero.zs-cover .zi-av{width:112px;height:112px;margin:0 auto;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.85);box-shadow:0 14px 36px rgba(0,0,0,.4),0 0 0 8px rgba(255,255,255,.12);cursor:pointer}
+.zi-acts.on-cover{position:relative;background:none!important;padding:16px 0 10px;display:flex;gap:10px;justify-content:center}
+.zi-acts.on-cover .zi-act{flex:1;max-width:108px;border-radius:14px}
+.zs-cover.has-wp .zs-cover-scrim{background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,.12) 45%,rgba(0,0,0,.55))}
+.zs-wig{animation:zsWig .45s}
+@keyframes zsWig{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.zs-search{display:flex;align-items:center;gap:8px;margin:12px 12px 0;padding:0 12px;height:40px;border-radius:14px;background:var(--bg);color:var(--text2)}
+.zs-search svg{width:19px;height:19px;fill:currentColor}.zs-search input{flex:1;border:none;outline:none;background:none;font:inherit;font-size:15px;color:var(--text)}
+.zs-nores{text-align:center;color:var(--text3);padding:30px;font-size:14px}
+.zs-rise{animation:zsRise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*38ms)}
+@keyframes zsRise{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+.zs-row{transition:background .15s,transform .15s}.zs-row:active{transform:scale(.985)}
+/* avatar viewer */
+.zs-view{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .22s}
+.zs-view.in{opacity:1}
+.zs-view-bg{position:absolute;inset:0;background:rgba(0,0,0,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.zs-view img{position:relative;max-width:min(92vw,520px);max-height:80vh;border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:scale(.6) rotateX(18deg);transition:transform .38s cubic-bezier(.2,1.1,.3,1)}
+.zs-view.in img{transform:none}
+.zs-view .ib{position:absolute;top:14px;inset-inline-end:14px;color:#fff;background:rgba(255,255,255,.14);border-radius:50%}
+/* smooth scrolling + nicer scrollbars everywhere */
+.rp-body,.chat-list,.msgs{scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.rp-body{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.35) transparent}
+.rp-body::-webkit-scrollbar{width:6px}.rp-body::-webkit-scrollbar-thumb{background:rgba(127,127,127,.35);border-radius:3px}
+.zs-scroll{scroll-snap-type:x proximity}.zs-scroll>*{scroll-snap-align:start}
+html[data-zs-noanim] .zs-rise{animation:none}
+@media(prefers-reduced-motion:reduce){.zs-rise{animation:none}}
+/* peer info rows/tabs on the new page background */
+.zi-sec{margin:10px 12px 0;border-radius:16px;overflow:hidden}
+/* backup page polish */
+.rp-body .section-hdr{padding:18px 20px 6px;font-size:13px;font-weight:600;color:var(--blue)}
+.rp-body .tog-row{padding:12px 14px}
+.rp-body .tog-icon{width:30px;height:30px;border-radius:9px;color:#fff;background:linear-gradient(145deg,#4FB3FF,#1C7CE6)}
+.rp-body .tog-icon svg{width:18px;height:18px}
+.rp-body .backup-cat{border:none!important}
+.rp-body .backup-cat label:first-child{background:transparent!important}
+.rp-body button.modal-btn,.rp-body .btn-primary{border-radius:14px}

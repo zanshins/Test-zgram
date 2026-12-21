@@ -2,8 +2,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient android:angle="315" android:startColor="#34B4F2" android:endColor="#1672B8" />
+            <gradient android:angle="315" android:startColor="#070C2B" android:centerColor="#2A2BA6" android:endColor="#17C8F0" />
         </shape>
     </item>
-    <item android:gravity="center" android:width="128dp" android:height="128dp" android:drawable="@drawable/ic_z" />
+    <item android:gravity="center" android:width="150dp" android:height="150dp" android:drawable="@drawable/ic_z" />
 </layer-list>

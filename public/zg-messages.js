@@ -186,7 +186,7 @@
       if (!isConsec && msg.senderName) sender = `<div class="bubble-sender" style="color:${aColor(msg.senderName)}" data-open-profile="${E(msg.senderId || '')}" data-open-profile-name="${E(msg.senderName)}">${E(msg.senderName)}</div>`;
     }
     const fwd = msg.fwdFrom ? `<div class="fwd-h">${t('fwd_from')} <b>${E(msg.fwdFrom.name)}</b></div>` : '';
-    const filterHit = !msg.out && S.messageFilters && S.messageFilters.length && msg.text && S.messageFilters.some(k => k && msg.text.toLowerCase().includes(k.toLowerCase()));
+    const filterHit = !msg.out && S.messageFilters && S.messageFilters.length && msg.text && (ZG.filterHit ? ZG.filterHit(msg.text) : S.messageFilters.some(k => k && msg.text.toLowerCase().includes(k.toLowerCase())));
     let txt = '';
     if (msg.text) {
       const body = fmtText(msg.text, msg.entities);

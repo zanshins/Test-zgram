@@ -11,7 +11,7 @@ try { bigInt = require('big-integer'); } catch (_) { /* optional */ }
 let CustomFile = null;
 try { ({ CustomFile } = require('telegram/client/uploads')); } catch (_) { /* optional */ }
 
-module.exports = function registerZgramApi(app, { getClient, Api }) {
+module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
   const L = n => (bigInt ? bigInt(n) : BigInt(n));
   const rnd = () => L(String(Math.floor(Math.random() * 1e15)) + String(Math.floor(Math.random() * 1e3)));
   const TXT = v => (v == null ? '' : typeof v === 'string' ? v : (v.text || ''));
@@ -249,7 +249,9 @@ module.exports = function registerZgramApi(app, { getClient, Api }) {
       c.getMessages(b.chatId, { limit: Math.min(Number(b.limit) || 50, 100), offsetId: b.offsetId || 0 }),
       readOutboxMax(c, b.chatId),
     ]);
-    return { messages: m.map(x => fmtMsg(x, rom)).reverse() };
+    const out = m.map(x => fmtMsg(x, rom)).reverse();
+    if (pro) pro.remember(b.sessionString, b.chatId, out);
+    return { messages: out };
   });
 
   /* ───────── global search / join / leave ───────── */
@@ -632,4 +634,5 @@ module.exports = function registerZgramApi(app, { getClient, Api }) {
   console.log('[Zgram] API self-check:', missing.length ? 'MISSING ' + missing.join(', ') : 'all ' + need.length + ' classes present',
     '| big-integer:', !!bigInt, '| CustomFile:', !!CustomFile, '| TextWithEntities:', !!Api.TextWithEntities);
   app.get('/api/selftest', (_, res) => res.json({ missing, bigInt: !!bigInt, customFile: !!CustomFile, textWithEntities: !!Api.TextWithEntities }));
+  return { fmtMsg, idOf, peerIdStr, kindOf, nameOf };
 };

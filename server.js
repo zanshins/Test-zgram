@@ -9,14 +9,20 @@ const { parseSQLiteSessionFile, toTelethonString, toPyrogramString, DC_IPS } = r
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '42mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  // the APK is a thin WebView shell: always revalidate so UI updates reach users right after a deploy
+  setHeaders: (res, file) => { if (/\.(html|js|css|webmanifest)$/.test(file)) res.setHeader('Cache-Control', 'no-cache'); },
+}));
 
 const API_ID   = parseInt(process.env.API_ID   || '2040');
 const API_HASH = process.env.API_HASH           || 'b18441a1ff607e10a989891a5462e627';
 const clients  = new Map(); // sessionKey → TelegramClient
 
 // Zgram v4 extended API — registered first so its /api/dialogs and /api/messages take precedence.
-require('./zg-api')(app, { getClient: (k) => getClient(k), Api });
+// Zgram v6 Pro API (ghost mode, kept deleted messages, typing/status) — wired before the v4 routes.
+const pro = require('./zg-pro-api')(app, { getClient: (k) => getClient(k), Api });
+const zgHelpers = require('./zg-api')(app, { getClient: (k) => getClient(k), Api, pro });
+pro.init(zgHelpers);
 
 /* ══════════════════════════════════════
    SESSION TYPE DETECTOR
@@ -118,6 +124,7 @@ async function getClient(rawSession) {
   );
   await client.connect();
   clients.set(key, client);
+  pro.attach(client, key);
   return client;
 }
 

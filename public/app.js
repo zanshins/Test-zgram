@@ -150,16 +150,7 @@ function setLanguage(lang){
 
 /* Zgram brand mark — a bold, rounded "Z" in a glass circle, used wherever
    a placeholder app icon is needed (loading screen, empty state, login). */
-const ZGRAM_LOGO = `<svg viewBox="0 0 48 48" width="100%" height="100%">
-  <defs>
-    <linearGradient id="zg-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#4FC3F7"/>
-      <stop offset="100%" stop-color="#1a8dc8"/>
-    </linearGradient>
-  </defs>
-  <circle cx="24" cy="24" r="24" fill="url(#zg-grad)"/>
-  <path d="M15 16.5 C15 15.67 15.67 15 16.5 15 L30.5 15 C31.76 15 32.44 16.48 31.62 17.44 L19.8 31.3 C19.3 31.9 19.72 33 20.5 33 L32.5 33 C33.33 33 34 33.67 34 34.5 C34 35.33 33.33 36 32.5 36 L17.5 36 C16.26 36 15.57 34.55 16.36 33.58 L28.07 19.7 C28.56 19.1 28.14 18 27.37 18 L16.5 18 C15.67 18 15 17.33 15 16.5 Z" fill="#fff"/>
-</svg>`;
+const ZGRAM_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="100%" height="100%"><defs><clipPath id="zglclip"><circle cx="54" cy="54" r="54"/></clipPath><linearGradient id="zglbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070C2B"/><stop offset=".5" stop-color="#2A2BA6"/><stop offset="1" stop-color="#17C8F0"/></linearGradient><radialGradient id="zglg1" cx=".22" cy=".12" r=".7"><stop offset="0" stop-color="#ffffff" stop-opacity=".28"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient><radialGradient id="zglg2" cx=".9" cy=".95" r=".6"><stop offset="0" stop-color="#3EF2D0" stop-opacity=".5"/><stop offset="1" stop-color="#3EF2D0" stop-opacity="0"/></radialGradient><linearGradient id="zglface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#CFE4FF"/></linearGradient><linearGradient id="zglfacet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8FD8FF"/><stop offset="1" stop-color="#4FA3FF"/></linearGradient><filter id="zglsh" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><g clip-path="url(#zglclip)"><rect width="108" height="108" fill="url(#zglbg)"/><rect width="108" height="108" fill="url(#zglg1)"/><rect width="108" height="108" fill="url(#zglg2)"/><path d="M-5,86 C30,60 70,64 115,30" stroke="#fff" stroke-opacity=".07" stroke-width="14" fill="none"/><path d="M-5,104 C34,78 74,84 115,50" stroke="#fff" stroke-opacity=".05" stroke-width="9" fill="none"/><path d="M85,17 L86.8,22.2 L92,24 L86.8,25.8 L85,31 L83.2,25.8 L78,24 L83.2,22.2 Z" fill="#fff"/><circle cx="25" cy="22" r="1.6" fill="#fff" opacity=".7"/><circle cx="96" cy="84" r="1.2" fill="#fff" opacity=".6"/><g transform="translate(0.0,1.0) scale(1.0)"><path d="M27,33 H81 L88,39 L81,45 L50,66 H81 V78 H27 L33,72 L27,66 L58,45 H27 Z" fill="#02061F" opacity=".45" filter="url(#zglsh)" transform="translate(2,4)"/><path d="M27,33 H81 L88,39 L81,45 L50,66 H81 V78 H27 L33,72 L27,66 L58,45 H27 Z" fill="#B9CCFF" transform="translate(.8,1.6)"/><path d="M27,33 H81 L88,39 L81,45 L50,66 H81 V78 H27 L33,72 L27,66 L58,45 H27 Z" fill="url(#zglface)"/><path d="M81,45 L50,66 L27,66 L58,45 Z" fill="url(#zglfacet)" opacity=".9"/><path d="M58,45 L81,45 L88,39" stroke="#fff" stroke-width=".8" fill="none" opacity=".9"/></g></g></svg>`;
 
 /* ── STATE ─────────────────────────────────────────────── */
 const S = {

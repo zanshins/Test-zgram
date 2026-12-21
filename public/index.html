@@ -4,6 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"/>
 <meta name="theme-color" content="#2AABEE"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" type="image/svg+xml" href="icon.svg"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
@@ -21,6 +24,7 @@
 <link rel="stylesheet" href="zg-messages.css"/>
 <link rel="stylesheet" href="zg-motion.css"/>
 <link rel="stylesheet" href="zg-settings.css"/>
+<link rel="stylesheet" href="zg-pro.css?v=6.0"/>
 <style>
   body { opacity: 0; transition: opacity .2s; }
   body.ready { opacity: 1; }
@@ -36,6 +40,7 @@
 <script src="zg-gestures.js"></script>
 <script src="zg-settings.js"></script>
 <script src="zg-extras.js"></script>
+<script src="zg-pro.js?v=6.0"></script>
 <script>
   (function(){
     try { if (window.ZG && ZG.boot) ZG.boot(); } catch(e){ console.error('[ZG boot]', e); }

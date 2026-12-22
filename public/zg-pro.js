@@ -600,7 +600,7 @@
   window.openChat = function (chatId) {
     try {
       const id = String(chatId);
-      if (window.S && S.user && Array.isArray(S.dialogs) && !S.dialogs.find(c => String(c.id) === id) && id === String(S.user.id)) {
+      if (typeof S !== 'undefined' && S.user && Array.isArray(S.dialogs) && !S.dialogs.find(c => String(c.id) === id) && id === String(S.user.id)) {
         S.dialogs.push({ id, name: (S.lang === 'fa' ? 'پیام‌های ذخیره‌شده' : 'Saved Messages'), type: 'user', unreadCount: 0, message: '', date: Math.floor(Date.now() / 1000), pinned: false, archived: false, muted: false, markedUnread: false, verified: false, isSelf: true, isContact: true, lastOut: false, read: true, fromName: '' });
         arguments[0] = id;
       }

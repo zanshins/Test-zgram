@@ -97,7 +97,7 @@
     if (mod && (e.key === 'k' || e.key === 'K' || e.key === 'f' || e.key === 'F') && !e.shiftKey) { const s = document.getElementById('searchInput'); if (s) { e.preventDefault(); s.focus(); s.select(); } return; }
     if ((e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) || (mod && (e.key === 'PageUp' || e.key === 'PageDown'))) { e.preventDefault(); stepChat(e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1); return; }
     if (mod && e.key === ',') { e.preventDefault(); const b = document.querySelector('[data-nav="settings"]'); b && b.click(); return; }
-    if (e.key === 'Escape' && !typing && !document.querySelector('.modal-ov.show,.zg-sheet,#zgDrawer.open') && ZG.closeChat && window.S && S.activeChat && innerWidth > 720) ZG.closeChat();
+    if (e.key === 'Escape' && !typing && !document.querySelector('.modal-ov.show,.zg-sheet,#zgDrawer.open') && ZG.closeChat && typeof S !== 'undefined' && S.activeChat && innerWidth > 720) ZG.closeChat();
   });
 })();
 

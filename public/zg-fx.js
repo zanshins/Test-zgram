@@ -65,3 +65,38 @@
   const _toast = window.toast;
   if (typeof _toast === 'function') window.toast = function (m) { try { if (/error|failed|خطا|نشد/i.test(String(m))) vib([15, 30, 15]); } catch (_) {} return _toast.apply(this, arguments); };
 })();
+
+/* ───────── Desktop niceties (wide screens): resizable chat list + Telegram-Desktop shortcuts ───────── */
+(function () {
+  'use strict';
+  const ZG = window.ZG || (window.ZG = {});
+  const KEY = 'zg_sbw';
+  function applyW(w) { document.documentElement.style.setProperty('--sb-w', w + 'px'); }
+  function initResize() {
+    const sb = document.querySelector('.sb'); if (!sb || sb._zgr) return; sb._zgr = 1;
+    let saved = +localStorage.getItem(KEY) || 0; if (saved && innerWidth > 900) applyW(saved);
+    const h = document.createElement('div'); h.className = 'zg-resizer'; sb.appendChild(h);
+    let down = false;
+    h.addEventListener('pointerdown', e => { if (innerWidth <= 900) return; down = true; h.setPointerCapture(e.pointerId); document.body.classList.add('zg-resizing'); e.preventDefault(); });
+    h.addEventListener('pointermove', e => { if (!down) return; const w = Math.max(280, Math.min(560, e.clientX - sb.getBoundingClientRect().left)); applyW(w); saved = w; });
+    const end = () => { if (!down) return; down = false; document.body.classList.remove('zg-resizing'); try { localStorage.setItem(KEY, String(Math.round(saved))); } catch (_) {} };
+    h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    h.addEventListener('dblclick', () => { document.documentElement.style.removeProperty('--sb-w'); try { localStorage.removeItem(KEY); } catch (_) {} });
+  }
+  setInterval(initResize, 1500);
+
+  function stepChat(dir) {
+    const rows = [...document.querySelectorAll('#chatList .ci')].filter(r => r.dataset.act !== 'arch-open' && r.offsetParent);
+    if (!rows.length) return;
+    const cur = rows.findIndex(r => r.classList.contains('active') || r.classList.contains('on') || r.classList.contains('sel'));
+    const next = rows[Math.max(0, Math.min(rows.length - 1, (cur < 0 ? (dir > 0 ? 0 : rows.length - 1) : cur + dir)))];
+    next && next.click();
+  }
+  document.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey, t = e.target, typing = t && /^(INPUT|TEXTAREA)$/.test(t.tagName) || (t && t.isContentEditable);
+    if (mod && (e.key === 'k' || e.key === 'K' || e.key === 'f' || e.key === 'F') && !e.shiftKey) { const s = document.getElementById('searchInput'); if (s) { e.preventDefault(); s.focus(); s.select(); } return; }
+    if ((e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) || (mod && (e.key === 'PageUp' || e.key === 'PageDown'))) { e.preventDefault(); stepChat(e.key === 'ArrowDown' || e.key === 'PageDown' ? 1 : -1); return; }
+    if (mod && e.key === ',') { e.preventDefault(); const b = document.querySelector('[data-nav="settings"]'); b && b.click(); return; }
+    if (e.key === 'Escape' && !typing && !document.querySelector('.modal-ov.show,.zg-sheet,#zgDrawer.open') && ZG.closeChat && window.S && S.activeChat && innerWidth > 720) ZG.closeChat();
+  });
+})();

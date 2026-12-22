@@ -24,3 +24,7 @@ body.zg-streamer .ci-name,body.zg-streamer .ci-from,body.zg-streamer .ci-msg,bod
 body.zg-streamer .ci:hover .ci-name,body.zg-streamer .ci:active .ci-name,body.zg-streamer .ci:active .ci-msg{filter:none}
 .zgp-input{display:block;width:calc(100% - 32px);margin:4px 16px 8px;padding:11px 12px;border-radius:12px;border:1px solid var(--border,#3a4756);background:transparent;color:inherit;font:inherit}
 @media (prefers-reduced-motion:reduce){.zg-ripple,.zg-bubble,.msg-row.zg-in{animation:none!important}}
+/* resizable chat list (desktop) */
+.zg-resizer{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:30;display:none}
+@media (min-width:901px){.zg-resizer{display:block}.zg-resizer:hover,body.zg-resizing .zg-resizer{background:linear-gradient(90deg,transparent,rgba(51,144,236,.45),transparent)}}
+body.zg-resizing{user-select:none;cursor:col-resize}body.zg-resizing .sb{transition:none}

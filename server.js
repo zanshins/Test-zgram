@@ -360,6 +360,13 @@ app.post('/api/sessions', async (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
+app.post('/api/sessions/terminate-others', async (req, res) => {
+  try {
+    const c = await getClient(req.body.sessionString);
+    await c.invoke(new Api.auth.ResetAuthorizations());
+    res.json({ success: true });
+  } catch (e) { res.status(500).json({ error: e.errorMessage || e.message }); }
+});
 app.post('/api/sessions/terminate', async (req, res) => {
   try {
     const { sessionString, hash } = req.body;
@@ -367,7 +374,7 @@ app.post('/api/sessions/terminate', async (req, res) => {
     const c = await getClient(sessionString);
     await c.invoke(new Api.account.ResetAuthorization({ hash: BigInt(hash) }));
     res.json({ success: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(500).json({ error: e.errorMessage || e.message }); }
 });
 
 /* ══════════════════════════════════════

@@ -2006,6 +2006,7 @@ async function renderSessions(){
       These are all devices currently logged into this Telegram account.
     </div>
     ${current ? renderCard(current) : ''}
+    ${others.length ? `<div style="padding:4px 16px 12px"><button id="zgTermAll" onclick="terminateAllSessions()" style="width:100%;padding:13px;background:var(--red);color:#fff;border:none;border-radius:12px;font-size:14.5px;font-weight:700;cursor:pointer;font-family:inherit">${S.lang==='fa'?'پایان همه‌ی نشست‌های دیگر':'Terminate All Other Sessions'}</button></div>` : ''}
     ${others.length ? `<div class="section-hdr">Other Sessions (${others.length})</div>${others.map(renderCard).join('')}` : `
       <div style="padding:20px 16px;color:var(--text3);font-size:13.5px;text-align:center">
         No other active sessions.
@@ -2050,21 +2051,23 @@ function downloadSessionsFile(){
   toast('Sessions file downloaded');
 }
 async function terminateSession(hash){
-  if(!confirm('Terminate this session? The device will be logged out immediately.')) return;
+  if(!(await ZG.confirm((S.lang==='fa'?'پایان نشست':'Terminate session'),(S.lang==='fa'?'این دستگاه بلافاصله از حساب خارج می‌شود.':'This device will be logged out immediately.'),(S.lang==='fa'?'پایان نشست':'Terminate'),true))) return;
   const res = await api('sessions/terminate', { hash });
-  if(res.error){ toast('⚠️ '+res.error); return; }
-  toast('Session terminated');
+  if(res.error){ toast('⚠️ '+(/FRESH/.test(res.error)?(S.lang==='fa'?'نشست تازه است؛ ۲۴ ساعت بعد از ورود می‌توانید نشست‌های دیگر را ببندید':'This session is too new — Telegram allows this 24 hours after login'):res.error)); return; }
+  toast(S.lang==='fa'?'نشست بسته شد':'Session terminated');
   renderSessions();
 }
 async function terminateAllSessions(){
-  if(!confirm('This will log out every other device using this account. Continue?')) return;
-  const others = S.sessions.filter(s=>!s.current);
-  let okCount = 0;
-  for(const s of others){
-    const res = await api('sessions/terminate', { hash: s.hash });
-    if(!res.error) okCount++;
+  if(!(await ZG.confirm((S.lang==='fa'?'پایان همه‌ی نشست‌های دیگر':'Terminate all other sessions'),(S.lang==='fa'?'همه‌ی دستگاه‌های دیگر از این حساب خارج می‌شوند. همین دستگاه وارد می‌ماند.':'Every other device using this account will be logged out. This device stays signed in.'),(S.lang==='fa'?'پایان همه':'Terminate all'),true))) return;
+  const before = S.sessions.filter(s=>!s.current).length;
+  let res = await api('sessions/terminate-others', {});
+  if(res.error){
+    // fallback: one by one (also gives per-session errors)
+    let ok = 0, last = '';
+    for(const s of S.sessions.filter(x=>!x.current)){ const r = await api('sessions/terminate', { hash: s.hash }); if(!r.error) ok++; else last = r.error; }
+    if(!ok && last){ toast('⚠️ '+(/FRESH/.test(last)?(S.lang==='fa'?'نشست تازه است؛ ۲۴ ساعت بعد از ورود می‌توانید نشست‌های دیگر را ببندید':'This session is too new — Telegram allows this 24 hours after login'):last)); return; }
   }
-  toast(`${okCount} session(s) terminated`);
+  toast(S.lang==='fa'?`${before} نشست بسته شد`:`${before} session(s) terminated`);
   renderSessions();
 }
 
@@ -2725,7 +2728,7 @@ function bindEvents(){
 ════════════════════════════════════════════════════════ */
 function copySession(){if(S.session) navigator.clipboard.writeText(S.session).then(()=>toast('Session string copied')).catch(()=>toast('Copy failed'));}
 async function doLogout(){
-  if(!confirm('Log out of Zgram?')) return;
+  if(!(await ZG.confirm((S.lang==='fa'?'خروج':'Log out'),(S.lang==='fa'?'از زگرام در این دستگاه خارج می‌شوید؟':'Log out of Zgram on this device?'),(S.lang==='fa'?'خروج':'Log out'),true))) return;
   await api('logout',{});
   if(S.pollTimer) clearInterval(S.pollTimer);
   const loggedOutSession=S.session;

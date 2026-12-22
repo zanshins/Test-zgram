@@ -1,0 +1,11 @@
+name: Check
+on: [push, pull_request]
+jobs:
+  secrets-and-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: bash scripts/check-secrets.sh
+      - run: for f in server.js zg-api.js zg-pro-api.js public/*.js desktop/main.js; do node --check "$f"; done

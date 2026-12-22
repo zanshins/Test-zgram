@@ -20,6 +20,8 @@ const clients  = new Map(); // sessionKey → TelegramClient
 
 // Zgram v4 extended API — registered first so its /api/dialogs and /api/messages take precedence.
 // Zgram v6 Pro API (ghost mode, kept deleted messages, typing/status) — wired before the v4 routes.
+// Never cache API responses and never expose anything session-related to proxies/CDNs
+app.use('/api', (_req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' }); next(); });
 const pro = require('./zg-pro-api')(app, { getClient: (k) => getClient(k), Api });
 const zgHelpers = require('./zg-api')(app, { getClient: (k) => getClient(k), Api, pro });
 pro.init(zgHelpers);
@@ -717,7 +719,7 @@ app.post('/api/logout', async (req, res) => {
   res.json({ success: true });
 });
 
-app.get('/health', (_, res) => res.json({ status: 'ok', clients: clients.size }));
+app.get('/health', (_, res) => res.json({ status: 'ok' }));
 app.get('*',       (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 const PORT = process.env.PORT || 3000;

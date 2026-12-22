@@ -16,6 +16,13 @@ A full-featured Telegram web client with session string login.
 ephemeral on Railway unless `ZG_DATA_DIR` points to a volume); no background push (no FCM);
 no voice recording or stories yet; Premium is cosmetic.
 
+## Security model — sessions
+
+- **No session is bundled in any app or in this source.** The Android APK and the desktop apps are thin shells around the web client; the Telegram session is entered by each user and stored only in *that user's own* device storage (`localStorage`).
+- The server is stateless: every request carries the caller's own session string, and per-session data (message cache, deleted-message history) is keyed by a hash of that session, so users can never see each other's data.
+- No default session, account or token exists in environment variables. `scripts/check-secrets.sh` (run in CI) fails the build if a session file or token-like string is committed.
+- Treat a session string like a password. Log out (or terminate the session in Telegram → Devices) when you are done on a shared machine.
+
 ## Deploy on Railway (Free)
 
 1. Upload all files to a new GitHub repo

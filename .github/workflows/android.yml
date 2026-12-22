@@ -53,7 +53,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v4.0.${{ github.run_number }}
-          name: Zgram for Android 6.1 (build ${{ github.run_number }})
+          name: Zgram for Android 6.3 (build ${{ github.run_number }})
           body: "Install: download **Zgram.apk**, open it, and allow “Install unknown apps” for your browser/file manager when Android asks."
           files: Zgram.apk
           make_latest: true

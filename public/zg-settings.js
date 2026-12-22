@@ -363,11 +363,11 @@
   }
   const motionEls = new Set(); let motionOn = false;
   function onOri(e) { if (e.gamma == null) return; mv(Math.max(-30, Math.min(30, e.gamma)) / 30, Math.max(-30, Math.min(30, (e.beta || 0) - 40)) / 30); }
-  function onPtr(e) { if (e.pointerType === 'touch') return; mv((e.clientX / innerWidth - .5) * 2, (e.clientY / innerHeight - .5) * 2); }
-  function mv(x, y) { motionEls.forEach(el => { el.style.transform = `translate3d(${(-x * 22).toFixed(1)}px,${(-y * 22).toFixed(1)}px,0)`; }); }
+  function onPtr() { /* desktop: no mouse parallax — it re-samples the bitmap and makes the wallpaper look soft */ }
+  function mv(x, y) { motionEls.forEach(el => { el.style.transform = `translate3d(${Math.round(-x * 22)}px,${Math.round(-y * 22)}px,0)`; }); }
   function motionSync() {
-    if (motionEls.size && !motionOn) { motionOn = true; addEventListener('deviceorientation', onOri); addEventListener('pointermove', onPtr); }
-    else if (!motionEls.size && motionOn) { motionOn = false; removeEventListener('deviceorientation', onOri); removeEventListener('pointermove', onPtr); }
+    if (motionEls.size && !motionOn) { motionOn = true; addEventListener('deviceorientation', onOri); }
+    else if (!motionEls.size && motionOn) { motionOn = false; removeEventListener('deviceorientation', onOri); }
   }
   function paintWp(el, w) {
     el.removeAttribute('style'); motionEls.delete(el); el.classList.remove('zs-wp-on');
@@ -375,10 +375,10 @@
       el.classList.add('zs-wp-on');
       Object.assign(el.style, { backgroundRepeat: w.t === 'doodle' ? 'repeat' : 'no-repeat', backgroundSize: w.t === 'doodle' ? '240px 240px' : 'cover', backgroundPosition: 'center' }, bg);
       const bl = !!w.blur, mo = !!w.motion;
-      if (bl || mo) { el.style.inset = '-30px'; }
-      if (bl) el.style.filter = 'blur(10px)';
+      if (bl || mo) { el.style.inset = '-40px'; }
+      if (bl) el.style.filter = 'blur(9px)';
       if (w.dim) el.style.boxShadow = `inset 0 0 0 100vmax rgba(0,0,0,${w.dim / 100})`;
-      if (mo) { motionEls.add(el); el.style.transition = 'transform .25s ease-out'; }
+      if (mo && matchMedia('(pointer:coarse)').matches) { motionEls.add(el); el.style.transition = 'transform .25s ease-out'; }
     }
     motionSync();
   }
@@ -448,11 +448,11 @@
   FN.wpgallery = () => pickFile('image/*', async f => {
     if (!/^image\//.test(f.type || 'image/')) return toast_(t('s_badimg'));
     try {
-      const { im, url } = await loadImg(f); let max = 1600, q_ = .82, data;
-      for (let i = 0; i < 3; i++) {
+      const { im, url } = await loadImg(f); let max = Math.min(2560, Math.max(1920, Math.round(Math.max(screen.width, screen.height) * (devicePixelRatio || 1)))), q_ = .86, data;
+      for (let i = 0; i < 4; i++) {
         const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
-        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        data = c.toDataURL('image/jpeg', q_); if (data.length < 1.4e6) break; max = Math.round(max * .7); q_ -= .08;
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); { const g2 = c.getContext('2d'); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(im, 0, 0, c.width, c.height); }
+        data = c.toDataURL('image/jpeg', q_); if (data.length < 2.2e6) break; max = Math.round(max * .8); q_ -= .06;
       }
       URL.revokeObjectURL(url); openRp('wpPreview', { t: 'image', v: data, blur: false, motion: false, dim: 0 });
     } catch (_) { toast_(t('s_badimg')); }

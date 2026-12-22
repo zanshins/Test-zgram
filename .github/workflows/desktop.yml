@@ -26,8 +26,8 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: desktop-v6.2.${{ github.run_number }}
-          name: Zgram Desktop 6.2 (build ${{ github.run_number }})
+          tag_name: desktop-v6.3.${{ github.run_number }}
+          name: Zgram Desktop 6.3 (build ${{ github.run_number }})
           body: "Windows: Zgram-Setup-*.exe (installer) or portable. Linux: .AppImage (chmod +x). macOS: .dmg (unsigned: right-click > Open)."
           files: |
             desktop/dist/*.exe

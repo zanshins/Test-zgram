@@ -6,10 +6,9 @@ body.zg-fx button:not(:disabled):active,body.zg-fx .pill:active{transform:scale(
 body.zg-fx .send-btn{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
 body.zg-fx .send-btn.zg-pop{animation:zgSend .5s cubic-bezier(.34,1.56,.64,1)}
 @keyframes zgSend{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.28) rotate(-14deg)}100%{transform:scale(1) rotate(0)}}
-body.zg-fx .msgs{perspective:900px}
 body.zg-fx .msg-row.zg-in{animation:zgBubble .42s cubic-bezier(.2,.9,.25,1.15) both;transform-origin:var(--zg-o,left) 100%}
 body.zg-fx .msg-row.zg-in.out{--zg-o:right}
-@keyframes zgBubble{0%{opacity:0;transform:translate3d(0,14px,-60px) rotateX(18deg) scale(.92)}100%{opacity:1;transform:none}}
+@keyframes zgBubble{0%{opacity:0;transform:perspective(700px) translate3d(0,14px,-60px) rotateX(18deg) scale(.92)}100%{opacity:1;transform:none}}
 .zg-shake{animation:zgShake .4s}
 @keyframes zgShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 body.zg-fx .zgd-head{transform-style:preserve-3d;perspective:700px}
@@ -28,3 +27,7 @@ body.zg-streamer .ci:hover .ci-name,body.zg-streamer .ci:active .ci-name,body.zg
 .zg-resizer{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;z-index:30;display:none}
 @media (min-width:901px){.zg-resizer{display:block}.zg-resizer:hover,body.zg-resizing .zg-resizer{background:linear-gradient(90deg,transparent,rgba(51,144,236,.45),transparent)}}
 body.zg-resizing{user-select:none;cursor:col-resize}body.zg-resizing .sb{transition:none}
+
+/* one floating date pill only (Telegram behaviour) */
+.date-sep.zg-dh{visibility:hidden}
+.ca-bg{image-rendering:auto;transform:translateZ(0)}

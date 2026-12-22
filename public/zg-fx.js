@@ -100,3 +100,22 @@
     if (e.key === 'Escape' && !typing && !document.querySelector('.modal-ov.show,.zg-sheet,#zgDrawer.open') && ZG.closeChat && window.S && S.activeChat && innerWidth > 720) ZG.closeChat();
   });
 })();
+
+/* Only one sticky date pill: hide earlier stuck separators once the next one arrives */
+(function () {
+  let raf = 0;
+  function fix(host) {
+    const seps = [...host.querySelectorAll('.date-sep')]; if (seps.length < 2) return;
+    const top = host.getBoundingClientRect().top;
+    seps.forEach((s, i) => {
+      const n = seps[i + 1]; if (!n) { s.classList.remove('zg-dh'); return; }
+      const stuck = s.getBoundingClientRect().top <= top + 14;
+      const nextNear = n.getBoundingClientRect().top <= top + 64;
+      s.classList.toggle('zg-dh', stuck && nextNear);
+    });
+  }
+  document.addEventListener('scroll', e => {
+    const h = e.target; if (!h || !h.classList || !h.classList.contains('msgs')) return;
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fix(h));
+  }, true);
+})();

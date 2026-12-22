@@ -18,7 +18,7 @@
   const fa = () => (typeof S !== 'undefined' && S.lang === 'fa');
   const L = (en, f) => (fa() ? f : en);
   const $$ = id => document.getElementById(id);
-  const VERSION = '6.2';
+  const VERSION = '6.3';
 
   /* ───────────────────────── icons ───────────────────────── */
   const ico = p => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${p}</svg>`;

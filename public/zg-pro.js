@@ -592,3 +592,19 @@
   const _cc = ZG.closeChat;
   if (_cc) ZG.closeChat = function () { stopActivity(); draftChat = null; return _cc.apply(this, arguments); };
 })();
+
+/* Saved Messages / chats that are not in the loaded dialog list must still open (previously openChat() returned silently) */
+(function () {
+  'use strict';
+  const _oc = window.openChat; if (typeof _oc !== 'function') return;
+  window.openChat = function (chatId) {
+    try {
+      const id = String(chatId);
+      if (window.S && S.user && Array.isArray(S.dialogs) && !S.dialogs.find(c => String(c.id) === id) && id === String(S.user.id)) {
+        S.dialogs.push({ id, name: (S.lang === 'fa' ? 'پیام‌های ذخیره‌شده' : 'Saved Messages'), type: 'user', unreadCount: 0, message: '', date: Math.floor(Date.now() / 1000), pinned: false, archived: false, muted: false, markedUnread: false, verified: false, isSelf: true, isContact: true, lastOut: false, read: true, fromName: '' });
+        arguments[0] = id;
+      }
+    } catch (_) {}
+    return _oc.apply(this, arguments);
+  };
+})();

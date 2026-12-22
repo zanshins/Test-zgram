@@ -18,7 +18,7 @@
   const fa = () => (typeof S !== 'undefined' && S.lang === 'fa');
   const L = (en, f) => (fa() ? f : en);
   const $$ = id => document.getElementById(id);
-  const VERSION = '6.0';
+  const VERSION = '6.1';
 
   /* ───────────────────────── icons ───────────────────────── */
   const ico = p => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${p}</svg>`;
@@ -45,7 +45,7 @@
   };
 
   /* ───────────────────────── preferences ───────────────────────── */
-  const DEF = { ghost: false, gRead: true, gTyping: true, gOffline: true, keep: true, showId: true };
+  const DEF = { ghost: false, gRead: true, gTyping: true, gOffline: true, keep: true, showId: true, streamer: false, fx: true, haptic: true, delMark: '' };
   let P = Object.assign({}, DEF);
   try { Object.assign(P, JSON.parse(localStorage.getItem('zg_pro') || '{}')); } catch (_) {}
   const saveP = () => { try { localStorage.setItem('zg_pro', JSON.stringify(P)); } catch (_) {} };
@@ -203,6 +203,12 @@
       <div class="zgp-sec">${L('Messages', 'پیام‌ها')}</div>
       ${row(I.trash, L('Keep deleted messages', 'نگه‌داشتن پیام‌های حذف‌شده'), L('Deleted messages stay visible with a 🗑 mark; edits keep their history.', 'پیام‌های حذف‌شده با علامت 🗑 می‌مانند و تاریخچه ویرایش ذخیره می‌شود'), sw('zgpKeep', P.keep))}
       ${row(I.hash, L('Show numeric IDs', 'نمایش آیدی عددی'), L('ID next to usernames in chats and profiles.', 'کنار نام‌کاربری در چت و پروفایل'), sw('zgpId', P.showId))}
+      ${row(I.eye, L('Streamer mode', 'حالت استریمر'), L('Blurs names, IDs and phone numbers for screen sharing.', 'نام، آیدی و شماره را برای اشتراک‌صفحه محو می‌کند'), sw('zgpStr', P.streamer))}
+      <div class="zgp-sec">${L('Look & feel', 'ظاهر و حس لمسی')}</div>
+      ${row(I.hist, L('3D & motion effects', 'افکت‌های سه‌بعدی و حرکتی'), L('Tilt, depth, spring and press animations.', 'انیمیشن‌های عمق، فنری و فشردن'), sw('zgpFx', P.fx))}
+      ${row(I.bell, L('Haptic feedback', 'لرزش لمسی'), L('Light vibration on taps, swipes and sending.', 'لرزش ملایم هنگام لمس، کشیدن و ارسال'), sw('zgpHap', P.haptic))}
+      <div class="zgp-sec">${L('Custom deleted mark', 'برچسب سفارشی حذف‌شده')}</div>
+      <input class="zgp-input" id="zgpMark" maxlength="16" placeholder="${L('Deleted', 'حذف‌شده')}" value="${(P.delMark || '').replace(/"/g, '&quot;')}"/>
       <div class="zgp-sec">${L('Notifications', 'اعلان‌ها')}</div>
       ${row(I.bell, L('In-app notifications', 'اعلان داخل برنامه'), L('Banner, vibration and browser notification for new messages.', 'بنر، لرزش و اعلان مرورگر برای پیام جدید'), sw('zgpNotif', notifOn))}
       ${row(ico('<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 8v8a4.5 4.5 0 002.5-4z"/>'), L('Sound', 'صدا'), '', sw('zgpSnd', soundOn))}
@@ -215,6 +221,8 @@
       bind('zgpGhost', v => { P.ghost = v; const h = w.querySelector('#zgpHero'); h.classList.toggle('on', v); w.querySelector('#zgpHeroT').textContent = v ? L('Active — you are invisible', 'فعال — نامرئی هستید') : L('Off', 'خاموش'); vib(18); });
       bind('zgpRead', v => { P.gRead = v; }); bind('zgpType', v => { P.gTyping = v; }); bind('zgpOff', v => { P.gOffline = v; });
       bind('zgpKeep', v => { P.keep = v; tombCache.clear(); }); bind('zgpId', v => { P.showId = v; document.body.classList.toggle('zg-noid', !v); decorateAll(); });
+      bind('zgpStr', v => { P.streamer = v; ZG.fxApply && ZG.fxApply(); }); bind('zgpFx', v => { P.fx = v; ZG.fxApply && ZG.fxApply(); }); bind('zgpHap', v => { P.haptic = v; if (v) vib(14); });
+      const mk = w.querySelector('#zgpMark'); mk && mk.addEventListener('input', () => { P.delMark = mk.value.trim(); saveP(); document.querySelectorAll('.zg-deltag').forEach(t => t.remove()); document.querySelectorAll('.msg-row.zg-deleted').forEach(r => { delete r.dataset.zgd; decorateRow(r); }); });
       bind('zgpNotif', v => { S.notifications = v; try { savePrefs(); } catch (_) {} if (v && window.Notification && Notification.permission === 'default') Notification.requestPermission(); });
       bind('zgpSnd', v => { S.soundEnabled = v; try { savePrefs(); } catch (_) {} if (v) beep(); });
       w.querySelector('#zgpClear').onclick = async () => { tombCache.clear(); await rawApi('pro-settings', { keepDeleted: false }); await rawApi('pro-settings', { keepDeleted: !!P.keep }); toast(L('Erased', 'پاک شد')); };
@@ -424,7 +432,7 @@
     row.dataset.zgd = String(!!m.deleted) + (m._hist || '');
     row.classList.toggle('zg-deleted', !!m.deleted);
     const meta = row.querySelector('.bubble-meta'); if (!meta) return;
-    if (m.deleted && !meta.querySelector('.zg-deltag')) meta.insertAdjacentHTML('afterbegin', `<span class="zg-deltag">${I.trash}${L('Deleted', 'حذف‌شده')}</span>`);
+    if (m.deleted && !meta.querySelector('.zg-deltag')) meta.insertAdjacentHTML('afterbegin', `<span class="zg-deltag">${I.trash}${P.delMark || L('Deleted', 'حذف‌شده')}</span>`);
     const eb = meta.querySelector('.b-edit'); if (eb && ((edits[S.activeChat] || {})[m.id] || m.editHistory)) eb.classList.add('zg-hist');
   }
   function observeMessages() {
@@ -565,7 +573,7 @@
   window.initApp = async function () {
     const r = await _init.apply(this, arguments);
     try {
-      document.body.classList.toggle('zg-noid', !P.showId);
+      document.body.classList.toggle('zg-noid', !P.showId); ZG.fxApply && ZG.fxApply();
       ensureGhostBtn(); buildDrawer(); paintGhost(); syncServer(); presence();
       S.ghostMode = !!P.ghost;
       const rp = $$('rp'); if (rp && !rp._zgo) { rp._zgo = 1; new MutationObserver(kick).observe(rp, { childList: true, subtree: true }); }

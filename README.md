@@ -4,6 +4,18 @@ A full-featured Telegram web client with session string login.
 
 **Channel:** t.me/zanshin_channel
 
+## Zgram 6.1 highlights
+
+- Telegram-style side drawer with multi-account switcher, avatars and unread badges
+- **Ghost Mode** (read receipts / typing / offline, each optional) — real, enforced by the server
+- Deleted-message history and edit history, custom deleted mark, numeric ID under usernames
+- Regex message filters (`/pattern/flags`), streamer mode, drafts, typing indicators, in-app notifications
+- 3D bubble entrance, ripple, spring and haptic feedback, new app icon
+
+**Limitations:** deleted messages are only captured while the server is running (storage is
+ephemeral on Railway unless `ZG_DATA_DIR` points to a volume); no background push (no FCM);
+no voice recording or stories yet; Premium is cosmetic.
+
 ## Deploy on Railway (Free)
 
 1. Upload all files to a new GitHub repo

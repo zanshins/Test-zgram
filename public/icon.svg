@@ -13,9 +13,12 @@
 <path d="M85,17 L86.8,22.2 L92,24 L86.8,25.8 L85,31 L83.2,25.8 L78,24 L83.2,22.2 Z" fill="#fff"/>
 <circle cx="25" cy="22" r="1.6" fill="#fff" opacity=".7"/><circle cx="96" cy="84" r="1.2" fill="#fff" opacity=".6"/>
 <g transform="translate(0.0,1.0) scale(1.0)">
+<ellipse cx="54" cy="55" rx="40" ry="14" transform="rotate(-24 54 55)" fill="none" stroke="#7FE9FF" stroke-opacity=".55" stroke-width="1.6" stroke-dasharray="120 300" stroke-dashoffset="-150"/>
 <path d="M27,33 H81 L88,39 L81,45 L50,66 H81 V78 H27 L33,72 L27,66 L58,45 H27 Z" fill="#02061F" opacity=".45" filter="url(#zish)" transform="translate(2,4)"/>
 <path d="M27,33 H81 L88,39 L81,45 L50,66 H81 V78 H27 L33,72 L27,66 L58,45 H27 Z" fill="#B9CCFF" transform="translate(.8,1.6)"/>
 <path d="M27,33 H81 L88,39 L81,45 L50,66 H81 V78 H27 L33,72 L27,66 L58,45 H27 Z" fill="url(#ziface)"/>
 <path d="M81,45 L50,66 L27,66 L58,45 Z" fill="url(#zifacet)" opacity=".9"/>
 <path d="M58,45 L81,45 L88,39" stroke="#fff" stroke-width=".8" fill="none" opacity=".9"/>
+<ellipse cx="54" cy="55" rx="40" ry="14" transform="rotate(-24 54 55)" fill="none" stroke="#7FE9FF" stroke-width="1.8" stroke-dasharray="105 300" stroke-dashoffset="-20" stroke-linecap="round"/>
+<circle cx="27.5" cy="70" r="3.2" fill="#fff"/><circle cx="27.5" cy="70" r="6" fill="#7FE9FF" opacity=".35"/>
 </g></g></svg>

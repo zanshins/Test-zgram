@@ -1,0 +1,26 @@
+/* Zgram FX 6.1 — depth, ripple, spring, streamer mode */
+.zg-ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.16;transform:scale(0);animation:zgRip .55s cubic-bezier(.2,.8,.2,1) forwards;z-index:0}
+@keyframes zgRip{to{transform:scale(1);opacity:0}}
+body.zg-fx .ci,body.zg-fx .set-row,body.zg-fx .zgd-item,body.zg-fx .zgp-row{position:relative;overflow:hidden}
+body.zg-fx button:not(:disabled):active,body.zg-fx .pill:active{transform:scale(.93);transition:transform .08s}
+body.zg-fx .send-btn{transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+body.zg-fx .send-btn.zg-pop{animation:zgSend .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes zgSend{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.28) rotate(-14deg)}100%{transform:scale(1) rotate(0)}}
+body.zg-fx .msgs{perspective:900px}
+body.zg-fx .msg-row.zg-in{animation:zgBubble .42s cubic-bezier(.2,.9,.25,1.15) both;transform-origin:var(--zg-o,left) 100%}
+body.zg-fx .msg-row.zg-in.out{--zg-o:right}
+@keyframes zgBubble{0%{opacity:0;transform:translate3d(0,14px,-60px) rotateX(18deg) scale(.92)}100%{opacity:1;transform:none}}
+.zg-shake{animation:zgShake .4s}
+@keyframes zgShake{20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+body.zg-fx .zgd-head{transform-style:preserve-3d;perspective:700px}
+body.zg-fx .zgd-av{transform:translateZ(30px) rotateX(var(--zg-rx,0deg)) rotateY(var(--zg-ry,0deg));transition:transform .2s ease-out;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+body.zg-fx #zgDrawer.open .zgd-av{animation:zgAvIn .7s cubic-bezier(.2,.9,.25,1.2) both}
+@keyframes zgAvIn{from{opacity:0;transform:translateZ(0) rotateY(-90deg) scale(.6)}to{opacity:1}}
+body.zg-fx .zg-sheet,body.zg-fx .zgs-box{animation:zgSheet .38s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes zgSheet{from{transform:translateY(40px) rotateX(8deg);opacity:.2}}
+body.zg-fx .avatar:active,body.zg-fx .ci-av:active{transform:scale(.9) rotateY(14deg);transition:transform .12s}
+/* streamer mode */
+body.zg-streamer .ci-name,body.zg-streamer .ci-from,body.zg-streamer .ci-msg,body.zg-streamer .zg-id,body.zg-streamer .zgd-name,body.zg-streamer .zgd-phone,body.zg-streamer #chatHdrName,body.zg-streamer .prof-name,body.zg-streamer .prof-phone,body.zg-streamer .zg-idrow{filter:blur(7px);transition:filter .2s}
+body.zg-streamer .ci:hover .ci-name,body.zg-streamer .ci:active .ci-name,body.zg-streamer .ci:active .ci-msg{filter:none}
+.zgp-input{display:block;width:calc(100% - 32px);margin:4px 16px 8px;padding:11px 12px;border-radius:12px;border:1px solid var(--border,#3a4756);background:transparent;color:inherit;font:inherit}
+@media (prefers-reduced-motion:reduce){.zg-ripple,.zg-bubble,.msg-row.zg-in{animation:none!important}}

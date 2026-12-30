@@ -79,3 +79,8 @@ The refresh is focused on presentation. It does not add unsupported Telegram ser
 - Backend: Node.js + Express + GramJS
 - Frontend: Vanilla JS + CSS (no frameworks)
 - Deploy: Railway / Vercel
+
+## 6.5 — Bots & motion
+- Bot UI: inline keyboards (callback, URL, Web App, switch-inline, copy, user, phone/location), reply keyboards (resize/once/persistent/placeholder), START button + bot description, command menu and `/` autocomplete, Mini App host (full-screen, theme bridge).
+- Smoother scrolling (no slide-on-open), staggered history reveal, send "fly" animation, tick pop, skeleton shimmer.
+- Not yet covered: payments, games, polls from bot buttons (shown as unsupported).

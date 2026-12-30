@@ -60,3 +60,4 @@ function create() {
 }
 app.whenReady().then(create);
 app.on('window-all-closed', () => app.quit());
+// 6.5

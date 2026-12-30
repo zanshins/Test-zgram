@@ -31,3 +31,31 @@ body.zg-resizing{user-select:none;cursor:col-resize}body.zg-resizing .sb{transit
 /* one floating date pill only (Telegram behaviour) */
 .date-sep.zg-dh{visibility:hidden}
 .ca-bg{image-rendering:auto;transform:translateZ(0)}
+
+/* ───────── 6.5: scrolling, loading and sending polish ───────── */
+/* programmatic scroll in the message list must be instant (a smooth one slid the whole chat on every open) */
+.msgs{scroll-behavior:auto!important;scrollbar-width:thin;scrollbar-color:rgba(128,140,155,.35) transparent;overflow-anchor:auto}
+.msgs::-webkit-scrollbar,.chat-list::-webkit-scrollbar,.rp-body::-webkit-scrollbar{width:6px}
+.msgs::-webkit-scrollbar-thumb,.chat-list::-webkit-scrollbar-thumb,.rp-body::-webkit-scrollbar-thumb{background:rgba(128,140,155,.32);border-radius:6px}
+.msgs::-webkit-scrollbar-thumb:hover{background:rgba(128,140,155,.55)}
+.chat-list,.rp-body{scrollbar-width:thin;scrollbar-color:rgba(128,140,155,.35) transparent}
+.msg-row{contain:layout style}
+/* staggered reveal of freshly loaded history */
+.msg-row.zg-stag{animation:zgStag .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--zi,0)*22ms)}
+@keyframes zgStag{from{opacity:0;transform:translateY(16px) scale(.97)}}
+/* pending → sent: the bubble flies out of the composer, tick pops */
+.msg-row.out.zg-fly .bubble{animation:zgFly .3s cubic-bezier(.2,.9,.25,1.1) both;transform-origin:bottom right}
+html[dir=rtl] .msg-row.out.zg-fly .bubble{transform-origin:bottom left}
+@keyframes zgFly{0%{opacity:0;transform:translate3d(0,46px,0) scale(.82)}60%{opacity:1}100%{opacity:1;transform:none}}
+.msg-tick{display:inline-block}
+.msg-tick.zg-tickpop{animation:zgTick .38s cubic-bezier(.34,1.56,.64,1)}
+@keyframes zgTick{0%{transform:scale(.4);opacity:.2}100%{transform:scale(1);opacity:1}}
+/* skeleton shimmer */
+.msg-skel .sk{background-size:220% 100%;animation:zgShim 1.25s linear infinite}
+@keyframes zgShim{from{background-position:120% 0}to{background-position:-100% 0}}
+/* chat list rows: slide-in on first paint and when filter changes */
+.chat-list .ci.zg-ci-in{animation:zgCi .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--zi,0)*18ms)}
+@keyframes zgCi{from{opacity:0;transform:translateX(-14px)}}
+html[dir=rtl] .chat-list .ci.zg-ci-in{animation-name:zgCiR}@keyframes zgCiR{from{opacity:0;transform:translateX(14px)}}
+/* scroll-to-bottom button spring */
+#toBottom,.to-bottom,.scroll-fab{transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .2s}

@@ -119,3 +119,30 @@
     cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fix(h));
   }, true);
 })();
+
+/* ───────── 6.5: load stagger, send "fly", tick pop, chat-list entrance ───────── */
+(function () {
+  'use strict';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function onMsgs(host) {
+    if (host._zg65) return; host._zg65 = 1;
+    new MutationObserver(ms => {
+      if (reduce || document.body.classList.contains('zg-fx') === false) return;
+      const added = []; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains('msg-row')) added.push(n); }));
+      if (added.length >= 6) { // history batch
+        const vis = added.slice(-14); vis.forEach((r, i) => { r.style.setProperty('--zi', i); r.classList.add('zg-stag'); setTimeout(() => r.classList.remove('zg-stag'), 900); });
+      } else added.forEach(r => { if (r.classList.contains('out') && r._msg && r._msg.pending) { r.classList.add('zg-fly'); setTimeout(() => r.classList.remove('zg-fly'), 500); } });
+      // tick change pop
+      ms.forEach(m => { const t = m.target; if (t && t.classList && t.classList.contains('msg-row')) { const k = t.querySelector('.msg-tick'); if (k && !k._p) { k._p = 1; k.classList.add('zg-tickpop'); setTimeout(() => { k.classList.remove('zg-tickpop'); k._p = 0; }, 450); } } });
+    }).observe(host, { childList: true, subtree: true });
+  }
+  function onList(host) {
+    if (host._zg65) return; host._zg65 = 1;
+    let first = true;
+    new MutationObserver(ms => {
+      if (reduce) return; const add = []; ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList && n.classList.contains('ci')) add.push(n); }));
+      if (add.length >= 6 && (first || add.length > 12)) { first = false; add.slice(0, 14).forEach((r, i) => { r.style.setProperty('--zi', i); r.classList.add('zg-ci-in'); setTimeout(() => r.classList.remove('zg-ci-in'), 800); }); }
+    }).observe(host, { childList: true });
+  }
+  setInterval(() => { const m = document.querySelector('.msgs'); m && onMsgs(m); const l = document.getElementById('chatList'); l && onList(l); }, 800);
+})();

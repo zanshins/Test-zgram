@@ -1,6 +1,6 @@
 {
   "name": "zgram",
-  "version": "6.4.0",
+  "version": "6.5.0",
   "description": "Zgram Telegram-style web client",
   "main": "server.js",
   "scripts": {

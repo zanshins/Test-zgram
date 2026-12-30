@@ -199,6 +199,7 @@
     row.classList.toggle('sel', ms.sel.has(String(msg.id)));
     row.innerHTML = `${ms.selMode ? '<span class="sel-ck"></span>' : ''}${av}<div class="bubble${m ? ' has-media' : ''}${bareMedia ? ' bare' : ''}${emojiOnly ? ' emo' : ''}${msg.poll ? ' has-poll' : ''}"><div class="bubble-inner">${sender}${fwd}${replyHTML(msg)}${mediaHTML(msg)}${pollHTML(msg)}${txt}${meta}</div>${reactsHTML(msg)}</div>`;
     observeThumbs(row); hydrateAvatars(row);
+    if (ZG.afterFill) { try { ZG.afterFill(row, msg); } catch (e) { console.error(e); } }
   }
   ZG.fillRow = fillRow; ZG.observeThumbs = observeThumbs; ZG.getThumb = getThumb;
   function rowFor(msg, isGroup, isConsec, isNew) { const row = document.createElement('div'); row._new = isNew; fillRow(row, msg, isGroup, isConsec); row._new = false; return row; }

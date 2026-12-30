@@ -163,6 +163,42 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
       .filter(e => e.l > 0);
   }
 
+
+  /* ───────── bot keyboards (inline / reply) ───────── */
+  function btnOf(b) {
+    const base = { text: b.text || '' };
+    const st = b.style ? { primary: !!b.style.bgPrimary, danger: !!b.style.bgDanger, success: !!b.style.bgSuccess, icon: b.style.icon != null ? String(b.style.icon) : null } : null;
+    if (st && (st.primary || st.danger || st.success || st.icon)) base.style = st;
+    switch (b.className) {
+      case 'KeyboardButtonCallback': return { ...base, t: 'cb', data: Buffer.from(b.data || []).toString('base64'), pw: !!b.requiresPassword };
+      case 'KeyboardButtonUrl': return { ...base, t: 'url', url: b.url };
+      case 'KeyboardButtonUrlAuth': return { ...base, t: 'url', url: b.url };
+      case 'KeyboardButtonWebView': return { ...base, t: 'web', url: b.url, simple: false };
+      case 'KeyboardButtonSimpleWebView': return { ...base, t: 'web', url: b.url, simple: true };
+      case 'KeyboardButtonSwitchInline': return { ...base, t: 'sw', query: b.query || '', same: !!b.samePeer };
+      case 'KeyboardButtonCopy': return { ...base, t: 'copy', copy: b.copyText || '' };
+      case 'KeyboardButtonBuy': return { ...base, t: 'buy' };
+      case 'KeyboardButtonGame': return { ...base, t: 'game' };
+      case 'KeyboardButtonRequestPhone': return { ...base, t: 'phone' };
+      case 'KeyboardButtonRequestGeoLocation': return { ...base, t: 'geo' };
+      case 'KeyboardButtonRequestPoll': return { ...base, t: 'poll' };
+      case 'KeyboardButtonUserProfile': return { ...base, t: 'user', userId: String(b.userId) };
+      case 'KeyboardButtonRequestPeer': case 'InputKeyboardButtonRequestPeer': return { ...base, t: 'peer' };
+      default: return { ...base, t: 'text' };
+    }
+  }
+  function markupOf(x) {
+    const rm = x && x.replyMarkup; if (!rm) return null;
+    const rows = () => (rm.rows || []).map(r => (r.buttons || []).map(btnOf)).filter(r => r.length);
+    switch (rm.className) {
+      case 'ReplyInlineMarkup': return { kind: 'inline', rows: rows() };
+      case 'ReplyKeyboardMarkup': return { kind: 'reply', rows: rows(), resize: !!rm.resize, once: !!rm.singleUse, persistent: !!rm.persistent, placeholder: rm.placeholder || '' };
+      case 'ReplyKeyboardHide': return { kind: 'hide' };
+      case 'ReplyKeyboardForceReply': return { kind: 'force', placeholder: rm.placeholder || '' };
+      default: return null;
+    }
+  }
+
   function fmtMsg(x, readOutboxMaxId) {
     const fwd = x.fwdFrom;
     const fwdName = fwd ? (fwd.fromName || (x.forward && ((x.forward.sender && (x.forward.sender.firstName || x.forward.sender.title)) || (x.forward.chat && x.forward.chat.title))) || 'Unknown') : '';
@@ -186,6 +222,7 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
       service: serviceText(x),
       groupedId: x.groupedId ? String(x.groupedId) : null,
       entities: entitiesOf(x),
+      markup: markupOf(x),
     };
   }
 
@@ -625,11 +662,57 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
   /* ───────── startup self-check: which Telegram API classes exist in this GramJS build ───────── */
   const need = ['contacts.Search', 'messages.SearchGlobal', 'channels.JoinChannel', 'channels.LeaveChannel', 'messages.ImportChatInvite',
     'messages.SendReaction', 'messages.MarkDialogUnread', 'account.UpdateNotifySettings', 'folders.EditPeerFolders', 'messages.ToggleDialogPin',
-    'messages.SendMedia', 'messages.SendVote', 'channels.GetFullChannel', 'messages.GetFullChat', 'users.GetFullUser', 'messages.CreateChat',
+    'messages.SendMedia', 'messages.GetBotCallbackAnswer', 'messages.RequestWebView', 'messages.RequestSimpleWebView', 'InputMediaContact', 'InputMediaGeoPoint', 'InputGeoPoint', 'DataJSON', 'messages.SendVote', 'channels.GetFullChannel', 'messages.GetFullChat', 'users.GetFullUser', 'messages.CreateChat',
     'channels.CreateChannel', 'messages.DeleteHistory', 'channels.DeleteHistory', 'messages.DeleteChatUser', 'messages.GetDialogFilters',
     'InputMediaPoll', 'Poll', 'PollAnswer', 'ReactionEmoji', 'InputPeerNotifySettings', 'InputNotifyPeer', 'InputFolderPeer', 'InputDialogPeer',
     'InputMessagesFilterPhotos', 'InputMessagesFilterVideo', 'InputMessagesFilterDocument', 'InputMessagesFilterMusic', 'InputMessagesFilterRoundVoice',
     'InputMessagesFilterUrl', 'InputMessagesFilterGif', 'InputMessagesFilterPinned', 'InputMessagesFilterEmpty', 'InputPeerEmpty', 'InputUserSelf'];
+
+  /* ───────── bots: callbacks, info, web apps, contact/location ───────── */
+  route('bot-callback', async (c, b) => {
+    const peer = await c.getInputEntity(b.chatId);
+    try {
+      const r = await c.invoke(new Api.messages.GetBotCallbackAnswer({ peer, msgId: Number(b.msgId), data: Buffer.from(String(b.data || ''), 'base64') }));
+      return { message: r.message || '', alert: !!r.alert, url: r.url || '', hasUrl: !!r.hasUrl, nativeUi: !!r.nativeUi };
+    } catch (e) {
+      const m = String(e.errorMessage || e.message || '');
+      if (/BOT_RESPONSE_TIMEOUT/.test(m)) return { message: '', timeout: true };
+      throw e;
+    }
+  });
+  route('bot-info', async (c, b) => {
+    const user = await c.getInputEntity(b.chatId);
+    const f = await c.invoke(new Api.users.GetFullUser({ id: user }));
+    const bi = f.fullUser && f.fullUser.botInfo; if (!bi) return { isBot: false };
+    const mb = bi.menuButton;
+    return {
+      isBot: true,
+      description: bi.description || '',
+      commands: (bi.commands || []).map(x => ({ command: x.command, description: x.description })),
+      menu: mb && mb.className === 'BotMenuButton' ? { text: mb.text, url: mb.url } : null,
+    };
+  });
+  route('bot-webview', async (c, b) => {
+    const peer = await c.getInputEntity(b.chatId);
+    const bot = await c.getInputEntity(b.botId || b.chatId);
+    const theme = new Api.DataJSON({ data: JSON.stringify({ bg_color: '#17212b', text_color: '#f5f5f5', hint_color: '#708499', link_color: '#6ab3f3', button_color: '#5288c1', button_text_color: '#ffffff', secondary_bg_color: '#232e3c' }) });
+    let r;
+    if (b.simple && b.url) r = await c.invoke(new Api.messages.RequestSimpleWebView({ bot, url: b.url, platform: 'web', themeParams: theme }));
+    else r = await c.invoke(new Api.messages.RequestWebView({ peer, bot, url: b.url || undefined, fromBotMenu: !!b.menu || undefined, startParam: b.startParam || undefined, themeParams: theme, platform: 'web' }));
+    return { url: r.url, queryId: r.queryId ? String(r.queryId) : null };
+  });
+  route('send-contact', async (c, b) => {
+    const me = await c.getMe();
+    const peer = await c.getInputEntity(b.chatId);
+    await c.invoke(new Api.messages.SendMedia({ peer, media: new Api.InputMediaContact({ phoneNumber: String(me.phone || ''), firstName: me.firstName || '', lastName: me.lastName || '', vcard: '' }), message: '', randomId: bigInt(Math.floor(Math.random() * 1e15)) }));
+    return { success: true };
+  });
+  route('send-geo', async (c, b) => {
+    const peer = await c.getInputEntity(b.chatId);
+    await c.invoke(new Api.messages.SendMedia({ peer, media: new Api.InputMediaGeoPoint({ geoPoint: new Api.InputGeoPoint({ lat: Number(b.lat), long: Number(b.lng) }) }), message: '', randomId: bigInt(Math.floor(Math.random() * 1e15)) }));
+    return { success: true };
+  });
+
   const missing = need.filter(p => !p.split('.').reduce((o, k) => (o ? o[k] : undefined), Api));
   console.log('[Zgram] API self-check:', missing.length ? 'MISSING ' + missing.join(', ') : 'all ' + need.length + ' classes present',
     '| big-integer:', !!bigInt, '| CustomFile:', !!CustomFile, '| TextWithEntities:', !!Api.TextWithEntities);

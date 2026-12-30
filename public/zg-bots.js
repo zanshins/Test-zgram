@@ -131,8 +131,16 @@
     const tg = document.createElement('button'); tg.className = 'ib'; tg.id = 'zgKbToggle'; tg.style.display = 'none'; tg.title = 'Keyboard';
     tg.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zM5 8h2v2H5V8zm0 3h2v2H5v-2zm2 5H5v-2h2v2zm9 0H8v-2h8v2zm3 0h-2v-2h2v2zm0-5h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>';
     tg.onclick = () => { kbHidden = !kbHidden; renderKb(); };
-    const emo = $('emojiBtn'); emo && emo.parentNode.insertBefore(tg, emo.nextSibling);
+    const inp0 = $('msgInput'), att = $('attachBtn');
+    if (inp0) { const wrap = inp0.parentNode; wrap.classList.add('zg-inwrap'); wrap.parentNode.insertBefore(tg, wrap.nextSibling); att && wrap.parentNode.insertBefore(att, tg.nextSibling); }
   }
+  /* soft keyboard and reply keyboard never stack (same as Telegram) */
+  document.addEventListener('focusin', e => { if (e.target.id === 'msgInput' && curKb && !kbHidden && matchMedia('(pointer:coarse)').matches) { kbHidden = true; renderKb(); } });
+  document.addEventListener('input', e => { if (e.target.id !== 'msgInput') return; const bar = e.target.closest('.input-bar'); bar && bar.classList.toggle('zg-typing', !!e.target.value.trim()); });
+  /* keep the newest message visible when the keyboards change the list height */
+  const atEnd = new WeakMap(), watched = new WeakSet();
+  const ro = window.ResizeObserver ? new ResizeObserver(list => list.forEach(x => { if (atEnd.get(x.target) !== false) x.target.scrollTop = x.target.scrollHeight; })) : null;
+  function watchList() { const a = document.querySelector('.msgs'); if (!a || !ro || watched.has(a)) return; watched.add(a); a.addEventListener('scroll', () => atEnd.set(a, a.scrollHeight - a.scrollTop - a.clientHeight < 80), { passive: true }); ro.observe(a); }
   let curKb = null;
   function hideReplyKb(force) { if (force) { curKb = null; kbHidden = false; } renderKb(); }
   function scanKb() {
@@ -156,7 +164,7 @@
     box.querySelectorAll('.kb-btn').forEach(el => el.onclick = () => press(curKb.mk.rows[+el.dataset.r][+el.dataset.c], curKb.msg, el));
   }
   let scanT = 0;
-  function schedule() { clearTimeout(scanT); scanT = setTimeout(() => { const n = scanKb(); const same = n && curKb && n.msg.id === curKb.msg.id; if (!same) { curKb = n; kbHidden = false; renderKb(); } updateStart(); }, 160); }
+  function schedule() { clearTimeout(scanT); scanT = setTimeout(() => { const n = scanKb(); const same = n && curKb && n.msg.id === curKb.msg.id; if (!same) { curKb = n; kbHidden = false; renderKb(); } watchList(); updateStart(); }, 160); }
   new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ───────── START button, bot description, menu & command suggestions ───────── */

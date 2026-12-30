@@ -1,0 +1,18 @@
+/* 6.6 — glass surfaces (Telegram 12.x look) and touch motion */
+.input-bar{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+.input-bar .msg-input{border:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
+.zgb-rkb{background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(20px) saturate(1.6)}
+.ctx-menu,.attach-menu{background:color-mix(in srgb,var(--bg) 82%,transparent)!important;backdrop-filter:blur(22px) saturate(1.7);transform-origin:top left;animation:zgGlassPop .2s cubic-bezier(.2,.9,.25,1.15)}
+.attach-menu{transform-origin:bottom left}
+@keyframes zgGlassPop{from{opacity:0;transform:scale(.86)}}
+.input-bar>.ib,.send-btn{transition:transform .14s cubic-bezier(.2,.9,.25,1.4),background .15s}
+.input-bar>.ib:active,.send-btn:active{transform:scale(.86)}
+button,.ci{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.msgs{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+[data-power-saving] .zgb-rkb,[data-power-saving] .ctx-menu,[data-power-saving] .attach-menu{backdrop-filter:none!important;animation:none!important;background:var(--bg)!important}
+@media(prefers-reduced-motion:reduce){.ctx-menu,.attach-menu{animation:none}}
+@media(max-width:720px){.sb.slide-out{box-shadow:none!important;border:0}}
+/* header: search must shrink so the ghost button stays inside the sidebar */
+.sb-hdr{min-width:0}.sb-hdr .sb-search{flex:1 1 0;min-width:0}.sb-hdr .sb-search input{min-width:0;width:100%}.sb-hdr>.ib{flex-shrink:0}
+/* a closed drawer must not leak its shadow onto the left edge */
+#drawer:not(.show){box-shadow:none!important}

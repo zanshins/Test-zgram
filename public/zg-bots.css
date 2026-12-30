@@ -1,7 +1,7 @@
 /* Zgram 6.5 — bots UI */
 .kb-inline{display:flex;flex-direction:column;gap:3px;margin-top:3px;min-width:200px;width:100%}
 .kb-row{display:flex;gap:3px}
-.kb-btn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 10px;border:none;border-radius:9px;background:rgba(40,52,68,.72);color:#fff;font:600 13.5px/1.2 inherit;font-family:inherit;cursor:pointer;backdrop-filter:blur(10px) saturate(1.4);position:relative;overflow:hidden;transition:transform .12s,background .15s,filter .15s}
+.kb-btn{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 10px;border:none;border-radius:9px;background:rgba(40,52,68,.72);color:#fff;font:600 13.5px/1.2 inherit;font-family:inherit;cursor:pointer;position:relative;overflow:hidden;transition:transform .12s,background .15s,filter .15s}
 .kb-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb-btn:hover{filter:brightness(1.18)}.kb-btn:active{transform:scale(.95)}
 .kb-i{font-style:normal;opacity:.8;font-size:12px}
@@ -49,3 +49,13 @@
 .zgb-alert-t{font-weight:700;margin-bottom:6px}.zgb-alert-m{color:var(--text2);line-height:1.5;white-space:pre-wrap}
 .zgb-alert button{margin-top:14px;width:100%;padding:11px;border:none;border-radius:10px;background:var(--blue,#3390ec);color:#fff;font:600 14px inherit;font-family:inherit;cursor:pointer}
 .zgb-desc~.msgs .zg-empty,.zgb-desc+.msgs>.empty,.zgb-desc~.msgs>:only-child:not(.msg-row){display:none!important}
+
+/* 6.6 — composer must never overflow a phone screen */
+.input-bar{min-width:0;max-width:100%}
+.input-bar .zg-inwrap{min-width:0}
+.input-bar .msg-input{width:100%;min-width:0;box-sizing:border-box;display:block}
+.input-bar>.ib,.input-bar>.send-btn{flex-shrink:0}
+@media(max-width:600px){.input-bar{gap:2px;padding-left:4px;padding-right:4px}.zgb-menu{width:36px;height:36px;padding:0;justify-content:center;border-radius:50%;margin-bottom:3px}.zgb-menu span{display:none}.input-bar.zg-typing #attachBtn,.input-bar.zg-typing #zgKbToggle{display:none!important}}
+/* coloured buttons keep their colour inside the reply keyboard too */
+.zgb-rkb .kb-btn.kb-primary{background:#3390ec;color:#fff}.zgb-rkb .kb-btn.kb-danger{background:#dc3c46;color:#fff}.zgb-rkb .kb-btn.kb-success{background:#3caa5a;color:#fff}
+.zgb-rkb{overscroll-behavior:contain;flex-shrink:0}

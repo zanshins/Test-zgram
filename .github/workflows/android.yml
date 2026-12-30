@@ -23,8 +23,20 @@ jobs:
             android/zgram-ci.jks
             android/zgram-ci.pass
           key: zgram-signing-key-v1
+      - name: Use the permanent signing key from repository secrets
+        id: sec
+        working-directory: android
+        env:
+          KS_B64: ${{ secrets.ZG_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ZG_KS_PASS }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > zgram-ci.jks
+            printf '%s\n' "$KS_PASS" > zgram-ci.pass
+            echo "used=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Create signing key if none cached
-        if: steps.ks.outputs.cache-hit != 'true'
+        if: steps.ks.outputs.cache-hit != 'true' && steps.sec.outputs.used != 'true'
         working-directory: android
         run: |
           PASS=$(openssl rand -hex 16)
@@ -53,7 +65,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v4.0.${{ github.run_number }}
-          name: Zgram for Android 6.5 (build ${{ github.run_number }})
+          name: Zgram for Android 6.6 (build ${{ github.run_number }})
           body: "Install: download **Zgram.apk**, open it, and allow “Install unknown apps” for your browser/file manager when Android asks."
           files: Zgram.apk
           make_latest: true

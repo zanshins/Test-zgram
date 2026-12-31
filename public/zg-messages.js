@@ -581,6 +581,9 @@
       <button class="attach-item" data-k="me"><div class="attach-icon" style="background:#F3E5F5;color:#6A1B9A">👤</div>${fa() ? 'مخاطب من' : 'My contact'}</button>`;
     menu.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; hideAttach(); ({ photo: () => pickFile('image/*,video/*'), file: () => pickFile('*/*', 'file'), poll: openPoll, geo: shareGeo, me: shareMe })[b.dataset.k](); };
     menu.classList.remove('hidden');
+    /* keep the whole menu on screen whichever side the clip button sits */
+    const w = menu.offsetWidth, x = Math.min(Math.max(8, (rtl ? r.left : r.right - w)), innerWidth - w - 8);
+    menu.style.left = x + 'px'; menu.style.right = 'auto';
   };
   async function shareGeo() {
     const chatId = S.activeChat; if (!chatId) return;

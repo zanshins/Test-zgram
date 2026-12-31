@@ -3,7 +3,7 @@
 .input-bar .msg-input{border:1px solid color-mix(in srgb,var(--border) 70%,transparent)}
 .zgb-rkb{background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(20px) saturate(1.6)}
 .ctx-menu,.attach-menu{background:color-mix(in srgb,var(--bg) 82%,transparent)!important;backdrop-filter:blur(22px) saturate(1.7);transform-origin:top left;animation:zgGlassPop .2s cubic-bezier(.2,.9,.25,1.15)}
-.attach-menu{transform-origin:bottom left}
+.attach-menu{transform-origin:bottom right}
 @keyframes zgGlassPop{from{opacity:0;transform:scale(.86)}}
 .input-bar>.ib,.send-btn{transition:transform .14s cubic-bezier(.2,.9,.25,1.4),background .15s}
 .input-bar>.ib:active,.send-btn:active{transform:scale(.86)}

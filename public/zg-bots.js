@@ -177,16 +177,16 @@
   async function updateStart() {
     const ch = chatNow(); const bar = document.querySelector('.input-bar'); if (!bar) return;
     let st = $('zgStart');
-    if (!ch || ch.type !== 'bot') { st && st.remove(); bar.style.display = ''; const mb = $('zgBotMenu'); mb && mb.remove(); const d = $('zgBotDesc'); d && d.remove(); return; }
+    if (!ch || ch.type !== 'bot') { st && st.remove(); bar.classList.remove('zg-starting'); const mb = $('zgBotMenu'); mb && mb.remove(); const d = $('zgBotDesc'); d && d.remove(); return; }
     const msgs = document.querySelectorAll('.msgs .msg-row').length;
     const info = await botInfo(ch);
     if (!chatNow() || String(chatNow().id) !== String(ch.id)) return;
     if (msgs === 0 && !document.querySelector('.msgs .msg-skel, .msgs .msg-loading')) {
       if (!st) { st = document.createElement('button'); st.id = 'zgStart'; st.className = 'zgb-start'; bar.parentNode.insertBefore(st, bar); }
-      st.textContent = L('START', 'شروع'); bar.style.display = 'none';
-      st.onclick = () => { vib(12); st.remove(); bar.style.display = ''; const inp = $('msgInput'); inp.value = '/start' + (ZG.startParam && ZG.startParam[String(ch.id)] ? ' ' + ZG.startParam[String(ch.id)] : ''); inp.dispatchEvent(new Event('input', { bubbles: true })); $('sendBtn').click(); };
+      st.textContent = L('START', 'شروع'); bar.classList.add('zg-starting');
+      st.onclick = () => { vib(12); st.remove(); bar.classList.remove('zg-starting'); const inp = $('msgInput'); inp.value = '/start' + (ZG.startParam && ZG.startParam[String(ch.id)] ? ' ' + ZG.startParam[String(ch.id)] : ''); inp.dispatchEvent(new Event('input', { bubbles: true })); $('sendBtn').click(); };
       if (info && info.description && !$('zgBotDesc')) { const d = document.createElement('div'); d.id = 'zgBotDesc'; d.className = 'zgb-desc'; d.innerHTML = `<b>${L('What can this bot do?', 'این ربات چه کاری می‌تواند انجام دهد؟')}</b><div>${E(info.description).replace(/\n/g, '<br>')}</div>`; const host = document.querySelector('.msgs'); host && host.parentNode.insertBefore(d, host); }
-    } else { st && st.remove(); bar.style.display = ''; const d = $('zgBotDesc'); d && d.remove(); }
+    } else { st && st.remove(); bar.classList.remove('zg-starting'); const d = $('zgBotDesc'); d && d.remove(); }
     // Menu button
     if (info && info.isBot && (info.commands.length || info.menu) && !$('zgBotMenu')) {
       const b = document.createElement('button'); b.id = 'zgBotMenu'; b.className = 'zgb-menu';

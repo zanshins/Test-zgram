@@ -49,3 +49,7 @@ html body #sb #filtersBar,html body #sb #filtersBar.sb-filters{}
 @media(min-width:1000px){html body #appWrap #sb #filtersBar.sb-filters{background:#293a4c!important;background-image:none!important;border-radius:0!important;margin:0!important;box-shadow:none!important}
 html body #appWrap #sb #filtersBar.sb-filters::before,html body #appWrap #sb #filtersBar.sb-filters::after,html body #appWrap #sb #filtersBar .pill::before{display:none!important}}
 .mm-photo.zg-tapdl{min-height:120px;cursor:pointer}.mm-photo.zg-tapdl::after{content:"⭳";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center}
+.rp-hdr,.rp-hdr *{color:var(--text)!important}.rp-hdr .ib,.rp-hdr .ib *{color:var(--text3)!important}
+.input-bar.zg-starting{display:none!important}
+#filtersBar .pill-ind{display:none}
+@media(max-width:999px){#filtersBar .pill-ind{display:block}}

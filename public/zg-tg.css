@@ -1,0 +1,43 @@
+/* 6.8 — visual parity pass against Telegram Desktop 7.6 */
+.chat-hdr,.sb-hdr,.rp-hdr{background:var(--bg)!important;color:var(--text)!important;box-shadow:0 1px 0 var(--border)!important}
+.chat-hdr-name{color:var(--text)!important}.chat-hdr-sub,.chat-hdr-sub.zg-typing{color:var(--text3)!important}.chat-hdr-sub.zg-typing{color:var(--blue)!important}
+.chat-hdr .ib,.sb-hdr .ib,.rp-hdr .ib{color:var(--text3)!important}
+.chat-hdr-sub .zg-idchip{background:var(--bg2)!important}
+.sb-hdr .sb-search,.sb-hdr .sb-search input{background:var(--bg2)!important;color:var(--text)!important}
+.sb-hdr .sb-search *{color:var(--text3)}.sb-hdr .sb-search input::placeholder{color:var(--text3)!important}
+.chat-hdr-name,.ci-name{unicode-bidi:plaintext}
+html:not([dir=rtl]) .chat-hdr-name,html:not([dir=rtl]) .ci-name{text-align:left}
+#callBtn,#videoBtn,#vcallBtn{display:none!important}
+/* wallpaper */
+.ca-bg:not([style*="background"])::after{content:"";position:absolute;inset:0;background:rgba(30,70,45,.16);-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2030l26-10-9%2026-5-11z%22/%3E%3Cpath%20d%3D%22M90%2018c5-9%2019-3%2012%207l-12%2011-12-11c-7-10%207-16%2012-7z%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%2234%22%20r%3D%2212%22/%3E%3Cpath%20d%3D%22M155%2032v1M165%2032v1M154%2039q6%205%2012%200%22/%3E%3Cpath%20d%3D%22M212%2014l4%2010%2011%201-8%207%203%2011-10-6-10%206%203-11-8-7%2011-1z%22/%3E%3Cpath%20d%3D%22M18%2088h22v14a11%2011%200%200%201-22%200zM40%2090q10%202%200%2011M24%2080q-4-5%201-9M33%2080q-4-5%201-9%22/%3E%3Cpath%20d%3D%22M82%20100a14%2014%200%200%201%203-27%2016%2016%200%200%201%2029%206%2011%2011%200%200%201-3%2021z%22/%3E%3Cpath%20d%3D%22M152%2076v28M152%2076l20-5v27%22/%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22105%22%20r%3D%226%22/%3E%3Ccircle%20cx%3D%22167%22%20cy%3D%2299%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M204%2080h24v18h-13l-8%208v-8h-3z%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22146%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%224%22/%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22156%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M28%20146l3-5h8l3%205%22/%3E%3Cpath%20d%3D%22M100%20138q18%208%204%2034-18-8-4-34zM101%20172l-4%208%22/%3E%3Cpath%20d%3D%22M148%20150a16%2016%200%200%201%2032%200zM164%20150v20q0%206-6%204%22/%3E%3Cpath%20d%3D%22M212%20142l12%2020h-24zM212%20162v12%22/%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%22212%22%20r%3D%2210%22/%3E%3Cpath%20d%3D%22M30%20196v4M30%20224v4M14%20212h4M42%20212h4%22/%3E%3Cpath%20d%3D%22M80%20204h24v22H80zM80%20212h24M92%20204v22M92%20204q-12-12-8%200M92%20204q12-12%208%200%22/%3E%3Cpath%20d%3D%22M142%20222q6-30%2022-16-2%2018-22%2016zM142%20222l12-10%22/%3E%3Cpath%20d%3D%22M200%20208q8-10%2016%200t16%200M200%20220q8-10%2016%200t16%200%22/%3E%3C/svg%3E") 0 0/240px repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22240%22%20height%3D%22240%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2030l26-10-9%2026-5-11z%22/%3E%3Cpath%20d%3D%22M90%2018c5-9%2019-3%2012%207l-12%2011-12-11c-7-10%207-16%2012-7z%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%2234%22%20r%3D%2212%22/%3E%3Cpath%20d%3D%22M155%2032v1M165%2032v1M154%2039q6%205%2012%200%22/%3E%3Cpath%20d%3D%22M212%2014l4%2010%2011%201-8%207%203%2011-10-6-10%206%203-11-8-7%2011-1z%22/%3E%3Cpath%20d%3D%22M18%2088h22v14a11%2011%200%200%201-22%200zM40%2090q10%202%200%2011M24%2080q-4-5%201-9M33%2080q-4-5%201-9%22/%3E%3Cpath%20d%3D%22M82%20100a14%2014%200%200%201%203-27%2016%2016%200%200%201%2029%206%2011%2011%200%200%201-3%2021z%22/%3E%3Cpath%20d%3D%22M152%2076v28M152%2076l20-5v27%22/%3E%3Ccircle%20cx%3D%22147%22%20cy%3D%22105%22%20r%3D%226%22/%3E%3Ccircle%20cx%3D%22167%22%20cy%3D%2299%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M204%2080h24v18h-13l-8%208v-8h-3z%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22146%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%224%22/%3E%3Ccircle%20cx%3D%2235%22%20cy%3D%22156%22%20r%3D%226%22/%3E%3Cpath%20d%3D%22M28%20146l3-5h8l3%205%22/%3E%3Cpath%20d%3D%22M100%20138q18%208%204%2034-18-8-4-34zM101%20172l-4%208%22/%3E%3Cpath%20d%3D%22M148%20150a16%2016%200%200%201%2032%200zM164%20150v20q0%206-6%204%22/%3E%3Cpath%20d%3D%22M212%20142l12%2020h-24zM212%20162v12%22/%3E%3Ccircle%20cx%3D%2230%22%20cy%3D%22212%22%20r%3D%2210%22/%3E%3Cpath%20d%3D%22M30%20196v4M30%20224v4M14%20212h4M42%20212h4%22/%3E%3Cpath%20d%3D%22M80%20204h24v22H80zM80%20212h24M92%20204v22M92%20204q-12-12-8%200M92%20204q12-12%208%200%22/%3E%3Cpath%20d%3D%22M142%20222q6-30%2022-16-2%2018-22%2016zM142%20222l12-10%22/%3E%3Cpath%20d%3D%22M200%20208q8-10%2016%200t16%200M200%20220q8-10%2016%200t16%200%22/%3E%3C/svg%3E") 0 0/240px repeat}
+html:not([data-dark]) body:not([data-dark]) .ca-bg:not([style*="background"]){background:linear-gradient(160deg,#dbe0b5,#8fbc8f 38%,#d6da94 72%,#8ab98a)!important}
+[data-dark] .ca-bg:not([style*="background"])::after{background:rgba(160,190,220,.09)}
+.date-sep-inner,[data-dark] .date-sep-inner{background:rgba(45,75,50,.42)!important;color:#fff!important;border:0!important}
+/* bot keyboards: separate translucent tiles under the bubble */
+.bubble:has(>.kb-inline){background:transparent!important;box-shadow:none!important}
+.msg-row.in .bubble:has(>.kb-inline)>.bubble-inner{background:var(--bg-bubble-in);border-radius:16px;box-shadow:0 1px 2px var(--shadow)}
+.msg-row.out .bubble:has(>.kb-inline)>.bubble-inner{background:var(--bg-bubble-out);border-radius:16px}
+.kb-inline{margin-top:4px;gap:4px}.kb-inline .kb-row{gap:4px}
+.kb-inline .kb-btn{background:rgba(35,70,48,.46);color:#fff;border:0;border-radius:9px;min-height:36px;box-shadow:none;position:relative}
+[data-dark] .kb-inline .kb-btn{background:rgba(255,255,255,.13)}
+.kb-inline .kb-btn.kb-primary{background:rgba(40,130,220,.82)}.kb-inline .kb-btn.kb-danger{background:rgba(200,72,62,.8)}.kb-inline .kb-btn.kb-success{background:rgba(62,140,70,.8)}
+.kb-inline .kb-i{position:absolute;top:2px;right:5px;font-size:11px;font-style:normal}
+/* media bubbles are exactly as wide as the media */
+.bubble-inner:has(>.mm-photo,>.mm-video)>.bubble-text{width:0;min-width:100%;box-sizing:border-box}
+.bubble:has(>.bubble-inner>.mm-photo,>.bubble-inner>.mm-video)>.kb-inline{width:0;min-width:100%}
+/* emoji keyboard docked under the composer on phones */
+.emoji-panel.zg-dock{position:static!important;width:100%!important;max-width:none!important;height:min(44vh,340px)!important;flex-shrink:0;border-radius:0!important;box-shadow:0 -1px 0 var(--border)!important;z-index:2}
+.emoji-panel.zg-dock.hidden{display:none!important}
+.emoji-panel.zg-dock .emoji-grid{flex:1;max-height:none!important;min-height:0}
+/* desktop: folder rail, no phone tab bar, solid selection */
+@media(min-width:721px){
+ .ci.active,.ci.active:hover{background:var(--blue)!important}
+ .ci.active *{color:#fff!important}.ci.active [class*=badge],.ci.active [class*=unread]{background:#fff!important;color:var(--blue)!important}
+ .sb-nav-wrap{display:none!important}
+}
+@media(min-width:1000px){
+ #sb{position:relative;padding-inline-start:72px;min-width:392px}
+ #filtersBar{position:absolute!important;inset-inline-start:0;top:0;bottom:0;width:72px;height:auto!important;max-height:none!important;margin:0!important;display:flex!important;flex-direction:column;align-items:stretch;gap:2px;padding:64px 4px 4px!important;background:#293a4c!important;border:0!important;overflow-y:auto;z-index:2}
+ #filtersBar .pill{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;width:100%;margin:0;padding:4px 2px!important;background:transparent!important;color:#8fa6bd!important;border-radius:8px;font-size:11.5px;white-space:normal;box-shadow:none!important}
+ #filtersBar .pill.active,#filtersBar .pill.on{background:#202e3d!important;color:#64b5ef!important}
+}

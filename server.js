@@ -4,6 +4,8 @@ const cors    = require('cors');
 const path    = require('path');
 const { TelegramClient, Api } = require('teleproto');
 // Telegram 64-bit ids are native BigInt in teleproto; the API sends them as strings (same as before)
+// Saved Messages: your own notes are not flagged `out` by Telegram, but every client shows them as sent
+function isSavedNote(x) { return !!(x.savedPeerId && x.peerId?.userId && !x.fwdFrom); }
 BigInt.prototype.toJSON = function () { return this.toString(); };
 const { StringSession }  = require('teleproto/sessions');
 const { parseSQLiteSessionFile, toTelethonString, toPyrogramString, DC_IPS } = require('./sqlite_parser');
@@ -289,7 +291,7 @@ app.post('/api/messages', async (req, res) => {
         id:           x.id,
         text:         x.message || '',
         date:         x.date,
-        out:          x.out || false,
+        out:          x.out || isSavedNote(x),
         read:         x.out ? (x.id <= readOutboxMaxId) : undefined,
         senderName:   x.sender?.firstName || x.sender?.title || x.sender?.username || '',
         senderId:     x.senderId?.toString() || x.sender?.id?.toString() || '',
@@ -713,7 +715,7 @@ app.post('/api/search-messages', async (req, res) => {
         id:         x.id,
         text:       x.message || '',
         date:       x.date,
-        out:        x.out || false,
+        out:        x.out || isSavedNote(x),
         senderName: x.sender?.firstName || x.sender?.title || x.sender?.username || '',
       })),
     });

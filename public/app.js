@@ -1687,6 +1687,9 @@ async function unblockUser(id){
   toast('Unblocked'); renderBlocked();
 }
 
+// an on-by-default switch stored on this device
+function prefBox(key){ return `<input type="checkbox" ${localStorage.getItem(key)!=='0'?'checked':''} onchange="localStorage.setItem('${key}',this.checked?'1':'0')">`; }
+
 /* ── DATA AND STORAGE ─────────────────────────────────────── */
 function renderDataStorage(){
   $('rpTitle').textContent=t('settings_data');
@@ -1707,18 +1710,13 @@ function renderDataStorage(){
         <span style="font-size:14px;color:var(--blue);font-weight:600" id="autoDlLabel">${S.autoDownloadMaxMB} MB</span>
       </div>
       <input type="range" min="1" max="100" step="1" value="${S.autoDownloadMaxMB}" id="autoDlSlider" style="width:100%;accent-color:var(--blue)"/>
-      <div style="font-size:12.5px;color:var(--text3);margin-top:6px">Media larger than this is skipped during automatic downloads and backups unless you choose otherwise.</div>
+      <div style="font-size:12.5px;color:var(--text3);margin-top:6px">Media larger than this is skipped in backups unless you choose otherwise.</div>
     </div>
     <div class="info-section">
       <div class="tog-row">
         <span class="tog-icon">${IC.photo}</span>
         <div class="tog-info"><div class="tog-title">Download photos automatically</div></div>
-        <label class="tog"><input type="checkbox" checked><div class="tog-track"></div><div class="tog-thumb"></div></label>
-      </div>
-      <div class="tog-row">
-        <span class="tog-icon">${IC.video}</span>
-        <div class="tog-info"><div class="tog-title">Download videos on Wi-Fi only</div></div>
-        <label class="tog"><input type="checkbox" checked><div class="tog-track"></div><div class="tog-thumb"></div></label>
+        <label class="tog">${prefBox('zg_autodl_photos')}<div class="tog-track"></div><div class="tog-thumb"></div></label>
       </div>
     </div>`;
   $('autoDlSlider').addEventListener('input', e=>{
@@ -1897,7 +1895,7 @@ function renderNotifications(){
       <div class="tog-row">
         <span class="tog-icon">${IC.chat}</span>
         <div class="tog-info"><div class="tog-title">Message Preview</div><div class="tog-sub">Show text in notifications</div></div>
-        <label class="tog"><input type="checkbox" checked><div class="tog-track"></div><div class="tog-thumb"></div></label>
+        <label class="tog">${prefBox('zg_n_preview')}<div class="tog-track"></div><div class="tog-thumb"></div></label>
       </div>
     </div>
     <div class="info-section">
@@ -1905,12 +1903,12 @@ function renderNotifications(){
       <div class="tog-row">
         <span class="tog-icon">${IC.people}</span>
         <div class="tog-info"><div class="tog-title">Group Messages</div></div>
-        <label class="tog"><input type="checkbox" checked><div class="tog-track"></div><div class="tog-thumb"></div></label>
+        <label class="tog">${prefBox('zg_n_group')}<div class="tog-track"></div><div class="tog-thumb"></div></label>
       </div>
       <div class="tog-row">
         <span class="tog-icon">${IC.forward}</span>
         <div class="tog-info"><div class="tog-title">Channel Posts</div></div>
-        <label class="tog"><input type="checkbox" checked><div class="tog-track"></div><div class="tog-thumb"></div></label>
+        <label class="tog">${prefBox('zg_n_channel')}<div class="tog-track"></div><div class="tog-thumb"></div></label>
       </div>
     </div>`;
 }

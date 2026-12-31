@@ -153,7 +153,6 @@
         item({ icon: IC.phone, color: 'violet', title: t('s_devices'), go: 'sessions' }) +
         item({ icon: IC.globe, color: 'pink', title: t('s_lang'), val: fa() ? 'فارسی' : 'English', go: 'language' }))}
       ${grp(
-        item({ icon: IC.star, color: 'gold', title: t('s_premium'), go: 'premium' }) +
         item({ icon: IC.filter || IC.sparkle, color: 'violet', title: t('s_filters'), go: 'messageFilters' }) +
         item({ icon: IC.people, color: 'blue', title: t('s_accounts'), go: 'accounts' }) +
         item({ icon: IC.contact2 || IC.person, color: 'teal', title: t('s_contacts'), go: 'contacts' }) +

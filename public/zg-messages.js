@@ -90,6 +90,11 @@
   }), { root: null, rootMargin: '300px' }) : null;
   async function loadThumbInto(el) {
     const mid = el.dataset.mid, cid = el.dataset.cid;
+    if (el.classList.contains('mm-photo') && !el.dataset.force && localStorage.getItem('zg_autodl_photos') === '0') {
+      el.classList.add('zg-tapdl');
+      el.addEventListener('click', function tap(e) { e.stopPropagation(); e.preventDefault(); el.removeEventListener('click', tap, true); el.classList.remove('zg-tapdl'); el.dataset.force = 1; loadThumbInto(el); }, true);
+      return;
+    }
     const r = await getThumb(cid, mid, false);
     if (!el.isConnected) return;
     if (r) {

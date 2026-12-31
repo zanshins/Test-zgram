@@ -547,6 +547,9 @@
         const p = prevD.get(d.id); if (!p || fired) return;
         const fresh = d.date > p.date && !d.lastOut && (d.unreadCount || 0) > 0 && !d.muted;
         if (!fresh || S.notifications === false) return;
+        if ((d.type === 'group' && localStorage.getItem('zg_n_group') === '0') || (d.type === 'channel' && localStorage.getItem('zg_n_channel') === '0')) return;
+        const preview = localStorage.getItem('zg_n_preview') !== '0';
+        if (!preview) d = Object.assign({}, d, { message: L('New message', 'پیام جدید') });
         if (S.activeChat === d.id && !document.hidden) return;
         fired = true; vib(25);
         if (S.soundEnabled !== false) beep();

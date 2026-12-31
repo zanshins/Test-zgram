@@ -59,6 +59,7 @@
         navigator.geolocation.getCurrentPosition(async p => { const r = await api('send-geo', { chatId, lat: p.coords.latitude, lng: p.coords.longitude }); if (r.error) toast('⚠️ ' + r.error); }, () => toast(L('Location permission denied', 'اجازه‌ی موقعیت داده نشد')));
         break;
       }
+      case 'off': break;
       case 'text': { const inp = $('msgInput'); if (!inp) return; inp.value = btn.text; inp.dispatchEvent(new Event('input', { bubbles: true })); $('sendBtn').click(); if (msg && msg.markup && msg.markup.once) hideReplyKb(true); break; }
       default: toast(L('Not supported in the web client yet', 'در نسخه‌ی وب هنوز پشتیبانی نمی‌شود'));
     }

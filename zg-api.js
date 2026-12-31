@@ -6,13 +6,11 @@
    Every route is wrapped: a failing Telegram call returns
    { error } with HTTP 500 and never crashes the process.
 ══════════════════════════════════════════════════════════════ */
-let bigInt = null;
-try { bigInt = require('big-integer'); } catch (_) { /* optional */ }
 let CustomFile = null;
-try { ({ CustomFile } = require('telegram/client/uploads')); } catch (_) { /* optional */ }
+try { ({ CustomFile } = require('teleproto/client/uploads')); } catch (_) { /* optional */ }
 
 module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
-  const L = n => (bigInt ? bigInt(n) : BigInt(n));
+  const L = n => BigInt(n);
   const rnd = () => L(String(Math.floor(Math.random() * 1e15)) + String(Math.floor(Math.random() * 1e3)));
   const TXT = v => (v == null ? '' : typeof v === 'string' ? v : (v.text || ''));
   const TE = t => (Api.TextWithEntities ? new Api.TextWithEntities({ text: t, entities: [] }) : t);
@@ -159,31 +157,32 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
   function entitiesOf(x) {
     const es = x.entities;
     if (!es || !es.length) return undefined;
-    return es.map(e => ({ t: String(e.className || '').replace('MessageEntity', ''), o: e.offset, l: e.length, u: e.url || undefined, lang: e.language || undefined }))
+    return es.map(e => ({ t: String(e.className || '').replace('MessageEntity', ''), o: e.offset, l: e.length, u: e.url || undefined, lang: e.language || undefined, c: e.collapsed ? 1 : undefined }))
       .filter(e => e.l > 0);
   }
 
 
   /* ───────── bot keyboards (inline / reply) ───────── */
+  // layer 237: one button class per keyboard kind, behaviour lives in `button.type`
   function btnOf(b) {
-    const base = { text: b.text || '' };
+    const base = { text: b.text || '' }, ty = b.type || {};
     const st = b.style ? { primary: !!b.style.bgPrimary, danger: !!b.style.bgDanger, success: !!b.style.bgSuccess, icon: b.style.icon != null ? String(b.style.icon) : null } : null;
     if (st && (st.primary || st.danger || st.success || st.icon)) base.style = st;
-    switch (b.className) {
-      case 'KeyboardButtonCallback': return { ...base, t: 'cb', data: Buffer.from(b.data || []).toString('base64'), pw: !!b.requiresPassword };
-      case 'KeyboardButtonUrl': return { ...base, t: 'url', url: b.url };
-      case 'KeyboardButtonUrlAuth': return { ...base, t: 'url', url: b.url };
-      case 'KeyboardButtonWebView': return { ...base, t: 'web', url: b.url, simple: false };
-      case 'KeyboardButtonSimpleWebView': return { ...base, t: 'web', url: b.url, simple: true };
-      case 'KeyboardButtonSwitchInline': return { ...base, t: 'sw', query: b.query || '', same: !!b.samePeer };
-      case 'KeyboardButtonCopy': return { ...base, t: 'copy', copy: b.copyText || '' };
-      case 'KeyboardButtonBuy': return { ...base, t: 'buy' };
-      case 'KeyboardButtonGame': return { ...base, t: 'game' };
-      case 'KeyboardButtonRequestPhone': return { ...base, t: 'phone' };
-      case 'KeyboardButtonRequestGeoLocation': return { ...base, t: 'geo' };
-      case 'KeyboardButtonRequestPoll': return { ...base, t: 'poll' };
-      case 'KeyboardButtonUserProfile': return { ...base, t: 'user', userId: String(b.userId) };
-      case 'KeyboardButtonRequestPeer': case 'InputKeyboardButtonRequestPeer': return { ...base, t: 'peer' };
+    switch (ty.className) {
+      case 'InlineButtonTypeCallback': return { ...base, t: 'cb', data: Buffer.from(ty.data || []).toString('base64'), pw: !!ty.requiresPassword };
+      case 'InlineButtonTypeUrl': case 'InlineButtonTypeUrlAuth': return { ...base, t: 'url', url: ty.url };
+      case 'InlineButtonTypeWebView': return { ...base, t: 'web', url: ty.url, simple: false };
+      case 'ButtonTypeSimpleWebView': return { ...base, t: 'web', url: ty.url, simple: true };
+      case 'InlineButtonTypeSwitchInline': return { ...base, t: 'sw', query: ty.query || '', same: !!ty.samePeer };
+      case 'InlineButtonTypeCopy': return { ...base, t: 'copy', copy: ty.copyText || '' };
+      case 'InlineButtonTypeBuy': return { ...base, t: 'buy' };
+      case 'InlineButtonTypeGame': return { ...base, t: 'game' };
+      case 'InlineButtonTypeUserProfile': return { ...base, t: 'user', userId: String(ty.userId) };
+      case 'InlineButtonTypeDisabled': return { ...base, t: 'off' };
+      case 'ButtonTypeRequestPhone': return { ...base, t: 'phone' };
+      case 'ButtonTypeRequestGeoLocation': return { ...base, t: 'geo' };
+      case 'ButtonTypeRequestPoll': return { ...base, t: 'poll' };
+      case 'ButtonTypeRequestPeer': return { ...base, t: 'peer' };
       default: return { ...base, t: 'text' };
     }
   }
@@ -612,11 +611,11 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     if (!String(b.question || '').trim() || answers.length < 2) throw new Error('A poll needs a question and at least 2 options');
     const peer = await c.getInputEntity(b.chatId);
     const poll = new Api.Poll({
-      id: L(0), question: TE(String(b.question).trim()), closed: false,
+      id: L(0), hash: L(0), question: TE(String(b.question).trim()), closed: false,
       publicVoters: b.anonymous === false, multipleChoice: !!b.multiple && !b.quiz, quiz: !!b.quiz,
       answers: answers.map((t, i) => new Api.PollAnswer({ text: TE(t), option: Buffer.from([i]) })),
     });
-    const media = new Api.InputMediaPoll({ poll, correctAnswers: b.quiz && b.correct != null ? [Buffer.from([Number(b.correct)])] : undefined });
+    const media = new Api.InputMediaPoll({ poll, correctAnswers: b.quiz && b.correct != null ? [Number(b.correct)] : undefined });
     await c.invoke(new Api.messages.SendMedia({ peer, media, message: '', randomId: rnd() }));
     return { success: true };
   });
@@ -635,6 +634,7 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     const m = await c.sendFile(b.chatId, {
       file, caption: b.caption || '', replyTo: b.replyToId || undefined,
       forceDocument: b.kind === 'file', voiceNote: b.kind === 'voice',
+      attributes: b.kind === 'voice' ? [new Api.DocumentAttributeAudio({ voice: true, duration: Math.max(1, Math.round(Number(b.duration) || 1)) })] : undefined,
     });
     return { success: true, message: m ? { id: m.id, date: m.date } : null };
   });
@@ -715,7 +715,7 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
 
   const missing = need.filter(p => !p.split('.').reduce((o, k) => (o ? o[k] : undefined), Api));
   console.log('[Zgram] API self-check:', missing.length ? 'MISSING ' + missing.join(', ') : 'all ' + need.length + ' classes present',
-    '| big-integer:', !!bigInt, '| CustomFile:', !!CustomFile, '| TextWithEntities:', !!Api.TextWithEntities);
-  app.get('/api/selftest', (_, res) => res.json({ missing, bigInt: !!bigInt, customFile: !!CustomFile, textWithEntities: !!Api.TextWithEntities }));
+    '| CustomFile:', !!CustomFile, '| TextWithEntities:', !!Api.TextWithEntities);
+  app.get('/api/selftest', (_, res) => res.json({ missing, customFile: !!CustomFile, textWithEntities: !!Api.TextWithEntities }));
   return { fmtMsg, idOf, peerIdStr, kindOf, nameOf };
 };

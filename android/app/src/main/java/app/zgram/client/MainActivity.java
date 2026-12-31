@@ -21,6 +21,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.URLUtil;
@@ -40,6 +41,11 @@ import java.io.OutputStream;
 /** Zgram for Android: a hardened, native-feeling shell around the Zgram web client. */
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 4001;
+    private static final int REQ_MIC = 4002;
+    private static final int REQ_GEO = 4003;
+    private PermissionRequest pendingMic;
+    private GeolocationPermissions.Callback pendingGeo;
+    private String pendingGeoOrigin;
     private WebView web;
     private ValueCallback<Uri[]> filePathCallback;
     private String baseHost;
@@ -271,7 +277,29 @@ public class MainActivity extends Activity {
             } catch (Exception e) { filePathCallback = null; return false; }
             return true;
         }
-        @Override public void onPermissionRequest(PermissionRequest r) { r.deny(); }
+        // Only the Zgram origin may use the microphone, and only after Android's own prompt.
+        @Override public void onPermissionRequest(final PermissionRequest r) {
+            boolean audioOnly = r.getResources().length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r.getResources()[0]);
+            if (!audioOnly || !baseHost.equals(r.getOrigin().getHost())) { r.deny(); return; }
+            if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) { r.grant(r.getResources()); return; }
+            if (pendingMic != null) pendingMic.deny();
+            pendingMic = r;
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+        }
+        @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+            if (!baseHost.equals(Uri.parse(origin).getHost())) { cb.invoke(origin, false, false); return; }
+            if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) { cb.invoke(origin, true, false); return; }
+            pendingGeo = cb; pendingGeoOrigin = origin;
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_GEO);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        boolean ok = false;
+        for (int x : res) ok |= x == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_MIC && pendingMic != null) { if (ok) pendingMic.grant(pendingMic.getResources()); else pendingMic.deny(); pendingMic = null; }
+        if (req == REQ_GEO && pendingGeo != null) { pendingGeo.invoke(pendingGeoOrigin, ok, false); pendingGeo = null; }
     }
 
     @Override

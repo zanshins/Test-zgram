@@ -16,3 +16,16 @@ button,.ci{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .sb-hdr{min-width:0}.sb-hdr .sb-search{flex:1 1 0;min-width:0}.sb-hdr .sb-search input{min-width:0;width:100%}.sb-hdr>.ib{flex-shrink:0}
 /* a closed drawer must not leak its shadow onto the left edge */
 #drawer:not(.show){box-shadow:none!important}
+
+/* voice */
+.input-bar.zg-can-voice:not(.zg-typing) #sendBtn{display:none}
+.input-bar.zg-can-voice:not(.zg-typing) #voiceBtn{display:flex!important;align-items:center;justify-content:center}
+.input-bar.zg-typing #voiceBtn,.input-bar:not(.zg-can-voice) #voiceBtn{display:none!important}
+.zg-rec{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 10px calc(env(safe-area-inset-bottom,0px));background:var(--bg);z-index:5;animation:zgGlassPop .18s}
+.zg-rec i{width:10px;height:10px;border-radius:50%;background:#e53935;animation:zgRecDot 1s infinite}
+.zg-rec em{flex:1;font-style:normal;color:var(--text3);font-size:14px}
+.zg-rec button{border:0;width:42px;height:42px;border-radius:50%;cursor:pointer;background:transparent;color:var(--text2);font-size:18px}
+.zg-rec .zr-ok{background:var(--blue);color:#fff}
+@keyframes zgRecDot{50%{opacity:.25}}
+blockquote.zg-quote-c{max-height:4.4em;overflow:hidden;cursor:pointer;-webkit-mask-image:linear-gradient(#000 60%,transparent)}
+blockquote.zg-quote-c.open{max-height:none;-webkit-mask-image:none}

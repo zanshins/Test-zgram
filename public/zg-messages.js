@@ -49,7 +49,7 @@
     switch (e.t) {
       case 'Bold': return `<b>${inner}</b>`; case 'Italic': return `<i>${inner}</i>`; case 'Underline': return `<u>${inner}</u>`;
       case 'Strike': return `<s>${inner}</s>`; case 'Code': return `<code>${inner}</code>`;
-      case 'Pre': return `<pre class="pre"><code>${inner}</code></pre>`; case 'Blockquote': return `<blockquote>${inner}</blockquote>`;
+      case 'Pre': return `<pre class="pre"><code>${inner}</code></pre>`; case 'Blockquote': return `<blockquote${e.c ? ' class="zg-quote-c" onclick="this.classList.toggle(\'open\')"' : ''}>${inner}</blockquote>`;
       case 'TextUrl': return `<a href="${safeUrl(e.u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
       case 'Url': return `<a href="${safeUrl(raw)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
       case 'Email': return `<a href="mailto:${escH(raw)}">${inner}</a>`; case 'Phone': return `<a href="tel:${escH(raw)}">${inner}</a>`;
@@ -576,10 +576,22 @@
     if (rtl) { menu.style.right = Math.max(8, innerWidth - r.right) + 'px'; menu.style.left = 'auto'; } else { menu.style.left = Math.max(8, r.left) + 'px'; menu.style.right = 'auto'; }
     menu.innerHTML = `<button class="attach-item" data-k="photo"><div class="attach-icon" style="background:#E3F2FD;color:#1565C0">${IC.photo}</div>${t('photo_video')}</button>
       <button class="attach-item" data-k="file"><div class="attach-icon" style="background:#E8F5E9;color:#2E7D32">${IC.file}</div>${t('file')}</button>
-      <button class="attach-item" data-k="poll"><div class="attach-icon" style="background:#E0F2F1;color:#004D40">${IC.poll}</div>${t('poll')}</button>`;
-    menu.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; hideAttach(); ({ photo: () => pickFile('image/*,video/*'), file: () => pickFile('*/*', 'file'), poll: openPoll })[b.dataset.k](); };
+      <button class="attach-item" data-k="poll"><div class="attach-icon" style="background:#E0F2F1;color:#004D40">${IC.poll}</div>${t('poll')}</button>
+      <button class="attach-item" data-k="geo"><div class="attach-icon" style="background:#FFF3E0;color:#E65100">📍</div>${fa() ? 'موقعیت' : 'Location'}</button>
+      <button class="attach-item" data-k="me"><div class="attach-icon" style="background:#F3E5F5;color:#6A1B9A">👤</div>${fa() ? 'مخاطب من' : 'My contact'}</button>`;
+    menu.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; hideAttach(); ({ photo: () => pickFile('image/*,video/*'), file: () => pickFile('*/*', 'file'), poll: openPoll, geo: shareGeo, me: shareMe })[b.dataset.k](); };
     menu.classList.remove('hidden');
   };
+  async function shareGeo() {
+    const chatId = S.activeChat; if (!chatId) return;
+    if (!await ZG.confirm(fa() ? 'ارسال موقعیت' : 'Send location', fa() ? 'موقعیت فعلی شما در این چت ارسال شود؟' : 'Send your current location to this chat?', fa() ? 'ارسال' : 'Send')) return;
+    navigator.geolocation.getCurrentPosition(async p => { if (await ZG.act('send-geo', { chatId, lat: p.coords.latitude, lng: p.coords.longitude })) ZG.pollNow(); }, () => toast(fa() ? '⚠️ اجازه‌ی موقعیت داده نشد' : '⚠️ Location not available'), { timeout: 10000 });
+  }
+  async function shareMe() {
+    const chatId = S.activeChat; if (!chatId) return;
+    if (!await ZG.confirm(fa() ? 'اشتراک شماره' : 'Share contact', fa() ? 'شماره و نام شما در این چت ارسال شود؟' : 'Send your name and phone number to this chat?', fa() ? 'ارسال' : 'Send')) return;
+    if (await ZG.act('send-contact', { chatId })) ZG.pollNow();
+  }
   function openPoll() {
     const opt = i => `<div class="po-row"><input class="inp po" placeholder="${t('poll_opt')} ${i}" maxlength="100"/></div>`;
     openModal(t('poll'), `<label class="lbl">${t('poll_q')}</label><input class="inp" id="poQ" maxlength="255" autocomplete="off"/>
@@ -617,7 +629,7 @@
     const f = document.createElement('button'); f.id = 'zgDown'; f.className = 'zg-down'; f.setAttribute('aria-label', 'Down');
     f.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7.4 8.6L12 13.2l4.6-4.6L18 10l-6 6-6-6z"/></svg><span class="zd-n"></span>';
     a.after(f);
-    $('voiceBtn').style.display = 'none';
+    /* voice button is driven by zg-voice.js */
   }
   const _bind = window.bindEvents;
   window.bindEvents = function () { _bind.apply(this, arguments); scaffold(); bindMsgEvents(); bindDrop(); };

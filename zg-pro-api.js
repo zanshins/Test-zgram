@@ -20,7 +20,7 @@ const MAX_HIST = 20;          // edit revisions kept per message
 const TYPING_TTL = 7000;
 
 let Raw = null;
-try { ({ Raw } = require('telegram/events')); } catch (_) { /* optional */ }
+try { ({ Raw } = require('teleproto/events')); } catch (_) { /* optional */ }
 
 module.exports = function createPro(app, { getClient, Api }) {
   let H = null;                       // helpers from zg-api (fmtMsg, idOf, …)

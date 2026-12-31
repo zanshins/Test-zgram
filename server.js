@@ -2,8 +2,10 @@
 const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
-const { TelegramClient, Api } = require('telegram');
-const { StringSession }  = require('telegram/sessions');
+const { TelegramClient, Api } = require('teleproto');
+// Telegram 64-bit ids are native BigInt in teleproto; the API sends them as strings (same as before)
+BigInt.prototype.toJSON = function () { return this.toString(); };
+const { StringSession }  = require('teleproto/sessions');
 const { parseSQLiteSessionFile, toTelethonString, toPyrogramString, DC_IPS } = require('./sqlite_parser');
 
 const app = express();
@@ -488,7 +490,7 @@ app.post('/api/profile/photo', async (req, res) => {
   try {
     const c = await getClient(sessionString);
     const buf = Buffer.from(fileBase64, 'base64');
-    const { CustomFile } = require('telegram/client/uploads');
+    const { CustomFile } = require('teleproto/client/uploads');
     const toUpload = new CustomFile('avatar.jpg', buf.length, '', buf);
     const file = await c.uploadFile({ file: toUpload, workers: 1 });
     await c.invoke(new Api.photos.UploadProfilePhoto({ file }));

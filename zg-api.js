@@ -713,6 +713,50 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     return { success: true };
   });
 
+  /* ───────── stickers and saved GIFs (the other two tabs of Telegram's emoji panel) ───────── */
+  const docCache = new Map(); // "account:docId" -> Document, needed to thumbnail and re-send it
+  const acc = b => String(b.sessionString).slice(-16);
+  const keep = (b, d) => {
+    docCache.set(acc(b) + ':' + d.id, d);
+    if (docCache.size > 4000) docCache.delete(docCache.keys().next().value);
+    const st = (d.attributes || []).find(a => a.className === 'DocumentAttributeSticker');
+    return { id: String(d.id), emoji: (st && st.alt) || '' };
+  };
+  const docs = (b, list) => (list || []).filter(d => d && d.className === 'Document').map(d => keep(b, d));
+  route('stickers', async (c, b) => {
+    const zero = bigInt(0), safe = p => c.invoke(p).catch(() => ({}));
+    const [recent, faved, gifs, all] = await Promise.all([
+      safe(new Api.messages.GetRecentStickers({ hash: zero })), safe(new Api.messages.GetFavedStickers({ hash: zero })),
+      safe(new Api.messages.GetSavedGifs({ hash: zero })), safe(new Api.messages.GetAllStickers({ hash: zero })),
+    ]);
+    return {
+      recent: docs(b, recent.stickers).slice(0, 40), faved: docs(b, faved.stickers), gifs: docs(b, gifs.gifs).slice(0, 60),
+      sets: (all.sets || []).slice(0, 30).map(x => ({ id: String(x.id), accessHash: String(x.accessHash), title: x.title })),
+    };
+  });
+  route('sticker-set', async (c, b) => {
+    const r = await c.invoke(new Api.messages.GetStickerSet({ stickerset: new Api.InputStickerSetID({ id: bigInt(String(b.id)), accessHash: bigInt(String(b.accessHash)) }), hash: 0 }));
+    return { stickers: docs(b, r.documents) };
+  });
+  route('sticker-thumb', async (c, b) => {
+    const d = docCache.get(acc(b) + ':' + b.id);
+    if (!d) return { data: null };
+    const th = (d.thumbs || []).filter(t => t.w).pop();
+    const media = new Api.MessageMediaDocument({ document: d });
+    let buf = th ? await c.downloadMedia(media, { thumb: th.type }).catch(() => null) : null;
+    if ((!buf || !buf.length) && /^image\//.test(d.mimeType) && Number(d.size) < 512000) buf = await c.downloadMedia(media, {}).catch(() => null);
+    if (!buf || !buf.length) return { data: null };
+    const mime = buf.slice(0, 4).toString() === 'RIFF' ? 'image/webp' : buf[0] === 0x89 ? 'image/png' : 'image/jpeg';
+    return { data: `data:${mime};base64,${Buffer.from(buf).toString('base64')}` };
+  });
+  route('sticker-send', async (c, b) => {
+    const d = docCache.get(acc(b) + ':' + b.id);
+    if (!d) throw new Error('Sticker expired, open the panel again');
+    const peer = await c.getInputEntity(b.chatId);
+    await c.invoke(new Api.messages.SendMedia({ peer, media: new Api.InputMediaDocument({ id: new Api.InputDocument({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference }) }), message: '', randomId: bigInt(Math.floor(Math.random() * 1e15)) }));
+    return { success: true };
+  });
+
   const missing = need.filter(p => !p.split('.').reduce((o, k) => (o ? o[k] : undefined), Api));
   console.log('[Zgram] API self-check:', missing.length ? 'MISSING ' + missing.join(', ') : 'all ' + need.length + ' classes present',
     '| CustomFile:', !!CustomFile, '| TextWithEntities:', !!Api.TextWithEntities);

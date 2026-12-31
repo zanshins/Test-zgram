@@ -53,3 +53,14 @@ html body #appWrap #sb #filtersBar.sb-filters::before,html body #appWrap #sb #fi
 .input-bar.zg-starting{display:none!important}
 #filtersBar .pill-ind{display:none}
 @media(max-width:999px){#filtersBar .pill-ind{display:block}}
+.zg-tabs{display:flex;justify-content:center;gap:6px;padding:5px;border-top:1px solid var(--border);flex-shrink:0}
+.zg-tabs button{border:0;background:transparent;color:var(--text3);font:600 13px/1 inherit;font-family:inherit;padding:8px 16px;border-radius:16px;cursor:pointer}.zg-tabs button.on{background:var(--bg2);color:var(--blue)}
+.zg-stk{display:none;flex:1;min-height:0;overflow-y:auto;padding:4px 8px;overscroll-behavior:contain}
+.emoji-panel.zg-alt>.emoji-search-row,.emoji-panel.zg-alt>.emoji-grid,.emoji-panel.zg-alt>.emoji-cats{display:none!important}
+.emoji-panel.zg-alt>.zg-stk{display:block}
+.emoji-panel.zg-alt:not(.zg-dock){height:380px;max-height:60vh}
+.zg-stk-h{font-size:12.5px;font-weight:600;color:var(--text3);padding:8px 2px 4px}
+.zg-stk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}.zg-stk-g.lazy{min-height:72px}
+.zg-stk-i{aspect-ratio:1;border:0;background:transparent;padding:2px;font-size:28px;cursor:pointer;border-radius:8px;min-width:0}.zg-stk-i img{width:100%;height:100%;object-fit:contain;display:block}
+.zg-stk.gifs .zg-stk-g{grid-template-columns:repeat(3,1fr)}.zg-stk.gifs .zg-stk-i img{object-fit:cover;border-radius:6px}
+.zg-stk-empty{padding:30px;text-align:center;color:var(--text3);font-size:13px}

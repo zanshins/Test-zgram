@@ -465,13 +465,13 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     if (m.photo) {
       const sz = pickSize(m.photo.sizes, maxW);
       if (sz) { w = sz.w; h = sz.h; }
-      try { buf = await c.downloadMedia(m, sz ? { thumb: sz } : {}); } catch (_) { buf = null; }
-      if (!buf) buf = await c.downloadMedia(m, {}).catch(() => null);
+      try { buf = await c.downloadMedia(m, sz ? { thumb: sz.type } : {}); } catch (_) { buf = null; }
+      if (!buf || !buf.length) buf = await c.downloadMedia(m, {}).catch(() => null);
     } else {
       const doc = m.media.document, th = doc && doc.thumbs;
       if (th && th.length) {
         const sz = pickSize(th, maxW) || th[th.length - 1];
-        try { buf = await c.downloadMedia(m, { thumb: sz }); } catch (_) { buf = null; }
+        try { buf = await c.downloadMedia(m, { thumb: sz.type }); } catch (_) { buf = null; }
         if (sz && sz.w) { w = sz.w; h = sz.h; }
       } else if (m.media.webpage && m.media.webpage.photo) {
         buf = await c.downloadMedia(m, {}).catch(() => null);

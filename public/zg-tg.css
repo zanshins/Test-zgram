@@ -23,7 +23,7 @@ html:not([data-dark]) body:not([data-dark]) .ca-bg:not([style*="background"]){ba
 .kb-inline .kb-btn.kb-primary{background:rgba(40,130,220,.82)}.kb-inline .kb-btn.kb-danger{background:rgba(200,72,62,.8)}.kb-inline .kb-btn.kb-success{background:rgba(62,140,70,.8)}
 .kb-inline .kb-i{position:absolute;top:2px;right:5px;font-size:11px;font-style:normal}
 /* media bubbles are exactly as wide as the media */
-.bubble-inner:has(>.mm-photo,>.mm-video)>.bubble-text{width:0;min-width:100%;box-sizing:border-box}
+.bubble-inner:has(>.mm-photo,>.mm-video)>.bubble-text{contain:inline-size}
 .bubble:has(>.bubble-inner>.mm-photo,>.bubble-inner>.mm-video)>.kb-inline{width:0;min-width:100%}
 /* emoji keyboard docked under the composer on phones */
 .emoji-panel.zg-dock{position:static!important;width:100%!important;max-width:none!important;height:min(44vh,340px)!important;flex-shrink:0;border-radius:0!important;box-shadow:0 -1px 0 var(--border)!important;z-index:2}

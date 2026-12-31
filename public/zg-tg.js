@@ -34,7 +34,14 @@
     if (self) { if (t && t.textContent !== name) t.textContent = name; if (h && !h.querySelector('.zg-saved-av')) h.insertAdjacentHTML('beforeend', BM); }
     else { const x = h && h.querySelector('.zg-saved-av'); x && x.remove(); }
   }
+  // Telegram does not flag your own saved notes as outgoing; every official client shows them as sent
+  const _api = window.api;
+  if (typeof _api === 'function') window.api = async function (route, body) {
+    const r = await _api.apply(this, arguments);
+    try { if (r && Array.isArray(r.messages) && body && String(body.chatId) === me()) r.messages.forEach(m => { if (!m.fwdFrom) { m.out = true; m.read = true; } }); } catch (_) {}
+    return r;
+  };
   let queued = 0;
   const mo = new MutationObserver(() => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; paint(); }); });
-  ['chatList', 'chatHdrAv', 'chatHdrName', 'msgs'].forEach(i => { const e = document.getElementById(i); e && mo.observe(e, { childList: true, subtree: i !== 'msgs' }); });
+  mo.observe(document.body, { childList: true, subtree: true });
 })();

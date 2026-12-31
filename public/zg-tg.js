@@ -112,5 +112,5 @@
     });
     p.classList.remove('zg-alt'); p.append(box, bar);
   }
-  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#emojiBtn')) setTimeout(tabs, 0); });
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#emojiBtn')) setTimeout(tabs, 0); }, true);
 })();

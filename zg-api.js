@@ -11,6 +11,7 @@ try { ({ CustomFile } = require('teleproto/client/uploads')); } catch (_) { /* o
 
 module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
   const L = n => BigInt(n);
+  const bigInt = n => BigInt(n);
   const rnd = () => L(String(Math.floor(Math.random() * 1e15)) + String(Math.floor(Math.random() * 1e3)));
   const TXT = v => (v == null ? '' : typeof v === 'string' ? v : (v.text || ''));
   const TE = t => (Api.TextWithEntities ? new Api.TextWithEntities({ text: t, entities: [] }) : t);

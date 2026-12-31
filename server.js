@@ -113,12 +113,29 @@ function convertToGramJS(raw) {
 /* ══════════════════════════════════════
    CLIENT MANAGER
 ══════════════════════════════════════ */
-async function getClient(rawSession) {
+/* One auth key must never be connected twice: Telegram answers AUTH_KEY_DUPLICATED and
+   kills the session for good. So parallel requests share one connect, a redeploy waits for
+   the previous instance to leave, and that instance disconnects as soon as it is told to stop. */
+const connecting = new Map();
+const HOLD_MS = process.env.RAILWAY_ENVIRONMENT ? 10000 : 0;
+const holdOff = new Promise(r => setTimeout(r, HOLD_MS));
+let stopping = false;
+
+function getClient(rawSession) {
   const key = rawSession.trim();
-  if (clients.has(key)) {
-    const c = clients.get(key);
-    if (c.connected) return c;
-    try { await c.connect(); return c; } catch (_) {}
+  if (!connecting.has(key)) connecting.set(key, openClient(key).finally(() => connecting.delete(key)));
+  return connecting.get(key);
+}
+async function openClient(key) {
+  await holdOff;
+  if (stopping) throw new Error('Server is restarting, try again in a few seconds');
+  const old = clients.get(key);
+  if (old) {
+    if (old.connected) return old;
+    try { await old.connect(); return old; } catch (_) {
+      clients.delete(key);
+      try { await old.destroy(); } catch (_) {}
+    }
   }
   const { session, type } = convertToGramJS(key);
   console.log(`[Zgram] Connecting — session type: ${type}`);
@@ -131,6 +148,13 @@ async function getClient(rawSession) {
   pro.attach(client, key);
   return client;
 }
+process.once('SIGTERM', async () => {
+  stopping = true;
+  const all = [...clients.values()];
+  clients.clear();
+  await Promise.race([Promise.allSettled(all.map(c => c.destroy())), new Promise(r => setTimeout(r, 4000))]);
+  process.exit(0);
+});
 
 /* ══════════════════════════════════════
    READ SESSION FILE  (SQLite or plain text)

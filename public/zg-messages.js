@@ -393,7 +393,7 @@
     ctx.innerHTML = `${isReal ? `<div class="rx-bar">${rx.map((x, i) => `<button data-rx="${x}" style="--d:${i * 22}ms">${x}</button>`).join('')}</div>` : ''}
       ${canWrite ? `<button class="ctx-item" data-a="reply">${IC.reply}${t('reply')}</button>` : ''}
       ${msg.text ? `<button class="ctx-item" data-a="copy">${IC.copy}${t('copy')}</button>` : ''}
-      ${msg.out && isReal && msg.text && !msg.media ? `<button class="ctx-item" data-a="edit">${IC.edit}${t('edit')}</button>` : ''}
+      ${msg.out && isReal && msg.text && (!msg.media || msg.media.kind === 'webpage') ? `<button class="ctx-item" data-a="edit">${IC.edit}${t('edit')}</button>` : ''}
       ${isReal ? `<button class="ctx-item" data-a="fwd">${IC.forward}${t('forward')}</button>` : ''}
       ${isReal && canWrite ? `<button class="ctx-item" data-a="pin">${IC.pin}${pinned ? t('unpin_msg') : t('pin_msg')}</button>` : ''}
       ${link ? `<button class="ctx-item" data-a="link">${IC.link}${t('copy_link')}</button>` : ''}

@@ -139,6 +139,7 @@
     r.peers.forEach(p => {
       const b = el('button'); b.type = 'button';
       const ring = el('span', 'zg-ring' + (p.stories.some(s => s.id > p.maxReadId) ? ' new' : ''), Array.from(p.name)[0] || '?');
+      if (typeof avatarBlock === 'function') { ring.innerHTML = avatarBlock(p.id, p.name); hydrateAvatars(ring); }
       b.append(ring, el('small', '', p.name)); b.onclick = () => playStories(p); bar.appendChild(b);
     });
     filters.parentElement.insertBefore(bar, filters);

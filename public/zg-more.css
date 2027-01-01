@@ -25,3 +25,5 @@ body.zg-plain .msg-row.in .bubble,body.zg-plain .msg-row.in .bubble>.bubble-inne
 #filtersBar .zg-news-btn{flex:0 0 auto;border:0;border-radius:16px;padding:7px 14px;background:transparent;color:var(--text3);font:600 13px inherit;cursor:pointer}
 @media(min-width:1000px){html body #appWrap #sb #filtersBar .zg-news-btn{color:#8fa6bd;min-height:58px;width:100%;padding:4px 2px;font-size:11.5px}}
 html body.zg-plain #chatView .ca-bg.ca-bg{background:var(--bg)!important;background-image:none!important}
+.zg-ring>*{width:50px!important;height:50px!important;border-radius:50%;overflow:hidden;margin:0!important}
+.ci .zg-saved-av{z-index:3!important}

@@ -65,7 +65,8 @@
       b.onclick = async () => {
         const chat = S.activeChat; if (!chat) return;
         document.getElementById('emojiPanel').classList.add('hidden');
-        const r = await api('sticker-send', { id: d.id, chatId: chat });
+        const replyToId = S.replyTo && S.replyTo.id || undefined; if (replyToId) cancelReply();
+        const r = await api('sticker-send', { id: d.id, chatId: chat, replyToId });
         if (r.error) toast('⚠️ ' + r.error); else if (window.ZG && ZG.pollNow) ZG.pollNow();
       };
       host.appendChild(b); io.observe(b);

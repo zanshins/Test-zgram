@@ -1,4 +1,5 @@
 /* ════════════════════════════════════════════════════════
+html,body{overscroll-behavior:none}
    ZGRAM v3.2.1 — Telegram Android Style
    t.me/zanshin_channel
 ════════════════════════════════════════════════════════ */
@@ -534,3 +535,6 @@ html[dir="rtl"] .sheet.show{transform:translateX(0)!important}
   .ca,.ca.slide-in{transform:none}
   .sb,.sb.slide-out{transform:none}
 }
+
+.emoji-grid .emoji-h{grid-column:1/-1;font-size:12.5px;font-weight:600;color:var(--text3);padding:8px 4px 2px}
+.emoji-none{grid-column:1/-1;text-align:center;color:var(--text3);font-size:13px;padding:24px 10px}

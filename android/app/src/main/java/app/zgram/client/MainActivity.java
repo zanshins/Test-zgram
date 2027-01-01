@@ -3,6 +3,11 @@ package app.zgram.client;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -37,12 +42,17 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /** Zgram for Android: a hardened, native-feeling shell around the Zgram web client. */
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 4001;
     private static final int REQ_MIC = 4002;
     private static final int REQ_GEO = 4003;
+    private static final int REQ_NOTIFY = 4004;
+    private static final int REQ_STORAGE = 4005;
     private PermissionRequest pendingMic;
     private GeolocationPermissions.Callback pendingGeo;
     private String pendingGeoOrigin;
@@ -74,7 +84,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ZgramAndroid/4.0");
+        s.setUserAgentString(s.getUserAgentString() + " ZgramAndroid/4.1");
         CookieManager.getInstance().setAcceptCookie(true);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
@@ -110,19 +120,11 @@ public class MainActivity extends Activity {
         // Ask the web app to step back first: viewer -> menu -> sub-menu -> panel -> chat -> filters.
         web.evaluateJavascript("(function(){try{return !!(window.zgBack&&window.zgBack())}catch(e){return false}})()", new ValueCallback<String>() {
             @Override public void onReceiveValue(String v) {
-                if ("true".equals(v)) { lastBack = 0; return; }
-                long now = System.currentTimeMillis();
-                if (now - lastBack < 2000) { finish(); return; }
-                lastBack = now;
-                android.widget.Toast.makeText(MainActivity.this, exitHint(), android.widget.Toast.LENGTH_SHORT).show();
+                // Nothing left to close: go to the home screen but keep the app (and its state) alive,
+                // so coming back never reloads it.
+                if (!"true".equals(v)) moveTaskToBack(true);
             }
         });
-    }
-
-    private long lastBack = 0;
-    private String exitHint() {
-        String l = java.util.Locale.getDefault().getLanguage();
-        return "fa".equals(l) ? "برای خروج دوباره بزنید" : "Press back again to exit";
     }
 
     private boolean online() {
@@ -192,6 +194,105 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ───── streamed saving: beginSave → appendSave… → endSave, with a system notification ───── */
+    private static final String CHANNEL = "downloads";
+    private final Map<String, Pending> saves = new HashMap<>();
+
+    private static final class Pending { OutputStream out; Uri uri; File file; String name, mime; long size; }
+
+    private boolean canWritePublic() {
+        return checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY);
+    }
+
+    private String beginFile(String name, String mime) {
+        try {
+            if (name == null || name.trim().isEmpty()) name = "zgram-file";
+            Pending p = new Pending();
+            p.name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+            p.mime = mime == null || mime.isEmpty() ? "application/octet-stream" : mime;
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, p.name);
+                v.put(MediaStore.Downloads.MIME_TYPE, p.mime);
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Zgram");
+                v.put(MediaStore.Downloads.IS_PENDING, 1);
+                p.uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (p.uri == null) return "";
+                p.out = getContentResolver().openOutputStream(p.uri);
+            } else {
+                File dir = canWritePublic()
+                        ? new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Zgram")
+                        : getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (!dir.exists() && !dir.mkdirs()) return "";
+                p.file = new File(dir, p.name);
+                p.out = new FileOutputStream(p.file);
+            }
+            String id = UUID.randomUUID().toString();
+            saves.put(id, p);
+            runOnUiThread(new Runnable() { public void run() {
+                askNotifications();
+                if (Build.VERSION.SDK_INT < 29 && !canWritePublic())
+                    requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
+            } });
+            return id;
+        } catch (Exception e) { return ""; }
+    }
+
+    private boolean appendFile(String id, String b64) {
+        Pending p = saves.get(id);
+        if (p == null) return false;
+        try {
+            byte[] data = Base64.decode(b64, Base64.DEFAULT);
+            p.out.write(data);
+            p.size += data.length;
+            return true;
+        } catch (Exception e) { discard(id); return false; }
+    }
+
+    private void discard(String id) {
+        Pending p = saves.remove(id);
+        if (p == null) return;
+        try { p.out.close(); } catch (Exception ignored) { }
+        if (p.uri != null) getContentResolver().delete(p.uri, null, null);
+        if (p.file != null) p.file.delete();
+    }
+
+    private String endFile(String id) {
+        Pending p = saves.get(id);
+        if (p == null) return "";
+        try {
+            p.out.close();
+            if (p.uri != null) {
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(p.uri, v, null, null);
+            }
+            saves.remove(id);
+            notifySaved(p);
+            return p.uri != null ? "Downloads/Zgram" : p.file.getAbsolutePath();
+        } catch (Exception e) { discard(id); return ""; }
+    }
+
+    private void notifySaved(Pending p) {
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_DEFAULT));
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle(p.name)
+             .setContentText("Downloads/Zgram").setAutoCancel(true);
+            Intent open = p.uri != null
+                    ? new Intent(Intent.ACTION_VIEW).setDataAndType(p.uri, p.mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    : new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+            b.setContentIntent(PendingIntent.getActivity(this, p.name.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            nm.notify(p.name.hashCode(), b.build());
+        } catch (Exception ignored) { }
+    }
+
     private void toast(final String m) { runOnUiThread(new Runnable() { public void run() { Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show(); } }); }
 
     private void setBars(final String hdr, final String nav, final boolean lightNav) {
@@ -214,6 +315,9 @@ public class MainActivity extends Activity {
     public class Bridge {
         @JavascriptInterface public void setBars(String hdr, String nav, boolean lightNav) { MainActivity.this.setBars(hdr, nav, lightNav); }
         @JavascriptInterface public void saveBase64(String name, String mime, String b64) { saveFile(name, mime, b64); }
+        @JavascriptInterface public String beginSave(String name, String mime) { return beginFile(name, mime); }
+        @JavascriptInterface public boolean appendSave(String id, String b64) { return appendFile(id, b64); }
+        @JavascriptInterface public String endSave(String id) { return endFile(id); }
         @JavascriptInterface public void haptic() { /* handled by navigator.vibrate */ }
         @JavascriptInterface public void retry() {
             runOnUiThread(new Runnable() { public void run() { offlineShown = false; web.loadUrl(BuildConfig.ZGRAM_URL); } });
@@ -221,6 +325,10 @@ public class MainActivity extends Activity {
     }
 
     private class Client extends WebViewClient {
+        // The system may kill the web renderer in the background; rebuild instead of crashing.
+        @Override
+        public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) { recreate(); return true; }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();

@@ -27,3 +27,6 @@ body.zg-plain .msg-row.in .bubble,body.zg-plain .msg-row.in .bubble>.bubble-inne
 html body.zg-plain #chatView .ca-bg.ca-bg{background:var(--bg)!important;background-image:none!important}
 .zg-ring>*{width:50px!important;height:50px!important;border-radius:50%;overflow:hidden;margin:0!important}
 .ci .zg-saved-av{z-index:3!important}
+
+.big-emoji.zg-live{font-size:0!important;line-height:0;width:132px;height:132px;cursor:pointer}
+.zg-aemoji{width:132px;height:132px}

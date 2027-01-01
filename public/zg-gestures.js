@@ -105,16 +105,20 @@
   }
 
   /* ───── 3. swipe-to-reply + 4. long-press on messages ───── */
+  function canReply() {
+    const c = S.activeChatObj, info = (ZG.st && ZG.st.info[S.activeChat]) || {};
+    return !(c && c.type === 'channel' && info.canWrite !== true) && !(c && c.preview && !info.isMember && !c.isMember);
+  }
   function initMsgGestures() {
     const a = $('msgs'); if (!a) return;
     const TH = 64;
     bindTouch(a, {
-      pick: e => { if (ZG.ms.selMode) return null; const r = e.target.closest('.msg-row:not(.service)'); if (!r || !r._msg || r._msg.pending) return null; if (e.target.closest('.wf,.mm-video.playing,video,.pl-a,.spoil')) return null; const t = e.touches[0], x = rtl() ? innerWidth - t.clientX : t.clientX; if (mobile() && x < 34) return null; return { row: r, b: r.querySelector('.bubble') }; },
-      accept: (st, dx) => dx * dirS() < 0,
+      pick: e => { if (ZG.ms.selMode) return null; const r = e.target.closest('.msg-row:not(.service)'); if (!r || !r._msg || r._msg.pending) return null; if (e.target.closest('.wf,.mm-video.playing,video,.pl-a,.spoil')) return null; const t = e.touches[0], x = rtl() ? innerWidth - t.clientX : t.clientX; if (mobile() && x < 34) return null; if (!canReply()) return null; return { row: r, b: r.querySelector('.bubble') }; },
+      accept: (st, dx) => dx < 0,
       begin: st => { st.tg.b.style.transition = 'none'; if (!st.tg.row.querySelector('.rep-ico')) st.tg.row.insertAdjacentHTML('beforeend', `<span class="rep-ico">${IC.reply}</span>`); },
       move: (st, dx) => {
-        const l = Math.max(-110, Math.min(0, dx * dirS())) * (1 - Math.min(.5, Math.abs(dx) / 400)), ic = st.tg.row.querySelector('.rep-ico');
-        st.tg.b.style.transform = `translate3d(${l * dirS()}px,0,0)`;
+        const l = Math.max(-110, Math.min(0, dx)) * (1 - Math.min(.5, Math.abs(dx) / 400)), ic = st.tg.row.querySelector('.rep-ico');
+        st.tg.b.style.transform = `translate3d(${l}px,0,0)`;
         if (ic) { const p = Math.min(1, Math.abs(l) / TH); ic.style.opacity = p; ic.style.transform = `scale(${.5 + p * .5})`; ic.classList.toggle('hit', p >= 1); }
         if (Math.abs(l) >= TH && !st.hit) { st.hit = true; ZG.vibrate(10); } else if (Math.abs(l) < TH) st.hit = false; st.cur = l;
       },
@@ -160,12 +164,12 @@
 
   /* ───── 7. history: hardware/browser back closes chat → panel → viewer ───── */
   function initHistory() {
-    let pushed = false, silent = false;
-    ZG.onChatOpen(() => { if (mobile() && !pushed) { history.pushState({ zg: 1 }, ''); pushed = true; } });
+    let pushed = false, ignore = 0;
+    ZG.onChatOpen(() => { if (mobile() && !pushed) { pushed = true; if (!ignore) history.pushState({ zg: 1 }, ''); } });
     const orig = ZG.closeChat;
-    ZG.closeChat = function () { orig(); if (pushed && !silent) { pushed = false; silent = true; history.back(); setTimeout(() => { silent = false; }, 200); } };
+    ZG.closeChat = function () { orig(); if (pushed) { pushed = false; ignore++; history.back(); } };
     window.addEventListener('popstate', () => {
-      if (silent) return;
+      if (ignore) { ignore--; if (pushed && !ignore) history.pushState({ zg: 1 }, ''); return; } // a chat opened meanwhile keeps its entry
       if (ZG.closeLightbox && ZG.closeLightbox()) { history.pushState({ zg: 1 }, ''); return; }
       if (q('.modal.show')) { closeModal(); history.pushState({ zg: 1 }, ''); return; }
       if ($('rp').classList.contains('open')) { $('rpClose').click(); history.pushState({ zg: 1 }, ''); return; }
@@ -173,10 +177,18 @@
     });
   }
 
+  /* the keyboard must stay open while sending, cancelling a reply or picking an emoji */
+  function keepKeyboard() {
+    document.addEventListener('mousedown', e => { if (document.activeElement === $('msgInput') && e.target.closest('#sendBtn,#replyPreview button,#emojiPanel')) e.preventDefault(); }, true);
+    const a = $('msgs'); let atEnd = true;
+    a.addEventListener('scroll', () => { atEnd = a.scrollHeight - a.scrollTop - a.clientHeight < 90; }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (atEnd) a.scrollTop = a.scrollHeight; }).observe(a); // stay on the last message
+  }
+
   const _bind = window.bindEvents;
   window.bindEvents = function () {
     _bind.apply(this, arguments);
-    initListSwipe(); initEdgeBack(); initMsgGestures(); initPanelSwipe();
+    initListSwipe(); initEdgeBack(); initMsgGestures(); initPanelSwipe(); keepKeyboard();
     new MutationObserver(() => { if ($('ctxOverlay').classList.contains('show')) ctxAt = Date.now(); }).observe($('ctxOverlay'), { attributes: true, attributeFilter: ['class'] });
     document.addEventListener('click', e => { if (!e.target.closest('.ci-wrap')) ZG.closeSwipe && ZG.closeSwipe(); }, true);
   };

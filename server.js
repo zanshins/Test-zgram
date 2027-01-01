@@ -700,7 +700,7 @@ app.post('/api/schedule-message', async (req, res) => {
       message: text.trim(),
       randomId,
       scheduleDate,
-      replyToMsgId: replyToId || undefined,
+      replyTo: replyToId ? new Api.InputReplyToMessage({ replyToMsgId: Number(replyToId) }) : undefined,
     }));
     res.json({ success: true });
   } catch (e) { res.status(500).json({ error: e.message }); }

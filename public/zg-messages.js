@@ -158,7 +158,7 @@
   }
   function reactsHTML(msg) {
     const r = msg.reactions; if (!r || !r.length) return '';
-    return `<div class="reacts">${r.map(x => `<button class="rc${x.mine ? ' mine' : ''}" data-e="${E(x.emoji)}"><span>${E(x.emoji)}</span><b>${fmtN(x.count)}</b></button>`).join('')}</div>`;
+    return `<div class="reacts">${r.map(x => `<button class="rc${x.mine ? ' mine' : ''}" data-e="${E(x.emoji)}"><span>${E(x.emoji === '❤' ? '❤️' : x.emoji)}</span><b>${fmtN(x.count)}</b></button>`).join('')}</div>`;
   }
 
   /* ───── single message row ───── */
@@ -257,7 +257,7 @@
     if (!el) {
       const chatId = S.activeChat; const r = await api('messages', { chatId, limit: 50, offsetId: Number(id) + 26 });
       if (r.error || !r.messages || !r.messages.length || S.activeChat !== chatId) { toast(t('mention_nf')); return; }
-      S.messages[chatId] = r.messages; ms.detached = true; ms.exhausted[chatId] = false;
+      S.messages[chatId] = r.messages; (S.gap || (S.gap = {}))[chatId] = true; ms.detached = true; ms.exhausted[chatId] = false;
       renderMessages(chatId); el = q(`.msg-row[data-id="${CSS.escape(id)}"]`);
       area().scrollTop = 0; if (!el) return;
     }
@@ -290,47 +290,86 @@
   async function reloadLatest() {
     const chatId = S.activeChat; ms.detached = false;
     const r = await api('messages', { chatId, limit: 50 }); if (r.error || S.activeChat !== chatId) return;
-    S.messages[chatId] = r.messages || []; renderMessages(chatId); updateFab();
+    S.messages[chatId] = r.messages || []; if (S.gap) delete S.gap[chatId]; renderMessages(chatId); updateFab();
   }
 
   /* ───── polling: new, edited, reacted, deleted, read ───── */
-  window.startPolling = function () {
-    clearInterval(S.pollTimer);
-    S.pollTimer = setInterval(async () => {
-      const chatId = S.activeChat; if (!chatId || document.hidden || ms.detached) return;
-      const res = await api('messages', { chatId, limit: 30 }); if (res.error || !res.messages || S.activeChat !== chatId) return;
-      const arr = S.messages[chatId] || (S.messages[chatId] = []), seen = renderedSetFor(chatId);
-      const chat = S.activeChatObj, isGroup = chat && (chat.type === 'group' || chat.type === 'channel');
-      const byId = new Map(arr.map(m => [String(m.id), m]));
-      const lastId = S.lastMsgIds[chatId] || 0;
-      res.messages.forEach(m => {
-        const old = byId.get(String(m.id));
-        if (!old) { if (m.id > lastId && !seen.has(m.id)) { arr.push(m); seen.add(m.id); appendMsgEl(m, isGroup); S.lastMsgIds[chatId] = Math.max(S.lastMsgIds[chatId] || 0, m.id); } return; }
-        const sig = x => JSON.stringify([x.text, x.edited, x.reactions, x.poll && x.poll.answers.map(a => a.voters + ':' + a.chosen), x.views, x.read]);
-        if (old.pending) return;
-        if (sig(old) !== sig(m)) {
-          const ro = old.read; Object.assign(old, m, { _sel: old._sel });
-          if (m.out && m.read && !ro) { const tk = q(`.msg-row[data-id="${CSS.escape(String(m.id))}"] .msg-tick`); if (tk) { tk.textContent = '✓✓'; tk.classList.add('read'); } }
-          else ZG.refreshRow(old);
-        }
-      });
-      // deletions inside the fetched window
-      const ids = res.messages.map(m => Number(m.id)).filter(Boolean), lo = Math.min(...ids), got = new Set(ids);
-      arr.filter(m => typeof m.id === 'number' && m.id >= lo && !got.has(m.id)).forEach(m => { q(`.msg-row[data-id="${m.id}"]`)?.classList.add('leaving'); setTimeout(() => q(`.msg-row[data-id="${m.id}"]`)?.remove(), 220); });
-      S.messages[chatId] = arr.filter(m => typeof m.id !== 'number' || m.id < lo || got.has(m.id));
-    }, 3000);
-  };
+  const sig = x => JSON.stringify([x.text, x.edited, x.reactions, x.poll && x.poll.answers.map(a => a.voters + ':' + a.chosen), x.views, x.read]);
+  /* Merge a fresh page (newest messages) into the open chat. Anything not on screen yet is added —
+     also messages older than our own last sent one, which used to be skipped forever. */
+  function mergeLatest(chatId, fresh, prune, askedAt) {
+    const arr = S.messages[chatId] || (S.messages[chatId] = []), seen = renderedSetFor(chatId);
+    const chat = S.activeChatObj, isGroup = chat && (chat.type === 'group' || chat.type === 'channel');
+    const byId = new Map(arr.map(m => [String(m.id), m]));
+    const real = arr.filter(m => typeof m.id === 'number'), maxId = real.length ? Math.max(...real.map(m => m.id)) : 0, minId = real.length ? Math.min(...real.map(m => m.id)) : 0;
+    const pending = arr.filter(m => m.pending);
+    let resort = false;
+    fresh.forEach(m => {
+      const old = byId.get(String(m.id));
+      if (!old) {
+        if (m.id < minId) return;                                           // older history: handled by loadOlder
+        if (m.out && pending.some(p => p.text === (m.text || ''))) return;   // our own message, send() will reconcile it
+        arr.push(m); byId.set(String(m.id), m); seen.add(m.id);
+        if (m.id > maxId && !pending.length) appendMsgEl(m, isGroup); else resort = true;
+        return;
+      }
+      if (old.pending || sig(old) === sig(m)) return;
+      const wasRead = old.read; Object.assign(old, m, { _sel: old._sel });
+      if (m.out && m.read && !wasRead) { const tk = q(`.msg-row[data-id="${CSS.escape(String(m.id))}"] .msg-tick`); if (tk) { tk.textContent = '✓✓'; tk.classList.add('read'); } }
+      else ZG.refreshRow(old);
+    });
+    if (prune && fresh.length) {
+      const ids = fresh.map(m => Number(m.id)).filter(Boolean), lo = Math.min(...ids), got = new Set(ids);
+      // a reply that was requested before our send finished cannot contain it: never treat that as a deletion
+      const gone = arr.filter(m => typeof m.id === 'number' && m.id >= lo && !got.has(m.id) && !(m.sentAt && (askedAt || 0) < m.sentAt + 1500));
+      gone.forEach(m => { const el = q(`.msg-row[data-id="${m.id}"]`); if (el) { el.classList.add('leaving'); setTimeout(() => el.remove(), 220); } });
+      if (gone.length) { const g = new Set(gone); S.messages[chatId] = arr.filter(m => !g.has(m)); }
+    }
+    const cur = S.messages[chatId];
+    const last = cur.length ? Math.max(...cur.map(m => Number(m.id) || 0)) : 0;
+    S.lastMsgIds[chatId] = Math.max(S.lastMsgIds[chatId] || 0, last);
+    if (resort) {
+      cur.sort((a, b) => (a.pending ? 1 : 0) - (b.pending ? 1 : 0) || Number(a.id) - Number(b.id) || 0);
+      const a = area(), atEnd = a.scrollHeight - a.scrollTop - a.clientHeight < 180, top = a.scrollTop;
+      renderMessages(chatId); if (!atEnd) a.scrollTop = top;
+    }
+  }
+  ZG.mergeLatest = mergeLatest;
+  let polling = 0;
+  async function pollOnce() {
+    const chatId = S.activeChat; if (!chatId || document.hidden || ms.detached || Date.now() - polling < 15000) return;
+    polling = Date.now(); const askedAt = polling;
+    try {
+      const res = await api('messages', { chatId, limit: 30 });
+      if (!res.error && res.messages && S.activeChat === chatId) mergeLatest(chatId, res.messages, true, askedAt);
+    } finally { polling = 0; }
+  }
+  window.startPolling = function () { clearInterval(S.pollTimer); S.pollTimer = setInterval(pollOnce, 2500); };
+  ZG.pollNow = function () { polling = 0; return pollOnce(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) ZG.pollNow(); });
+  window.addEventListener('online', () => ZG.pollNow());
 
   /* ───── actions ───── */
   function copyPlain(s) { navigator.clipboard.writeText(s).then(() => toast(t('copied'))).catch(() => toast('⚠️')); }
+  const REACTIONS = '👍 ❤️ 🔥 🥰 👏 😁 🎉 😢 👎 🤔 🤯 😱 🤬 🤩 🤮 💩 🙏 👌 🕊 🤡 🥱 🥴 😍 🐳 🌚 🌭 💯 🤣 ⚡️ 🍌 🏆 💔 🤨 😐 🍓 🍾 💋 😈 😴 😭 🤓 👻 👀 🎃 🙈 😇 😨 🤝 ✍️ 🤗 🫡 🎅 🎄 ☃️ 💅 🤪 🗿 🆒 💘 🙉 🦄 😘 💊 🙊 😎 👾 😡'.split(' ');
+  function burst(msg, emoji) {
+    if (ZG.reduced()) return;
+    const row = q(`.msg-row[data-id="${CSS.escape(String(msg.id))}"] .bubble`); if (!row) return;
+    const r = row.getBoundingClientRect(), box = document.createElement('div'); box.className = 'rx-burst';
+    box.style.left = (r.left + Math.min(r.width, 120) / 2) + 'px'; box.style.top = (r.bottom - 14) + 'px';
+    const ch = emoji === '❤' ? '❤️' : emoji;
+    box.innerHTML = `<b>${E(ch)}</b>` + Array.from({ length: 7 }, (_, i) => `<i style="--a:${i * 51}deg;--r:${38 + (i % 3) * 12}px">${E(ch)}</i>`).join('');
+    document.body.appendChild(box); setTimeout(() => box.remove(), 900);
+  }
   async function doReact(msg, emoji) {
+    emoji = emoji.replace(/\uFE0F/g, ''); // Telegram reaction ids carry no variation selector
     const rs = (msg.reactions || (msg.reactions = []));
     const mine = rs.find(r => r.mine);
     const prev = JSON.stringify(rs);
     const remove = mine && mine.emoji === emoji;
     if (mine) { mine.mine = false; mine.count--; if (mine.count <= 0) rs.splice(rs.indexOf(mine), 1); }
     if (!remove) { const ex = rs.find(r => r.emoji === emoji); if (ex) { ex.count++; ex.mine = true; } else rs.push({ emoji, count: 1, mine: true }); }
-    ZG.refreshRow(msg); if (!remove) ZG.vibrate(8);
+    ZG.refreshRow(msg); if (!remove) { ZG.vibrate(8); burst(msg, emoji); }
     const r = await ZG.act('react', { chatId: S.activeChat, msgId: msg.id, emoji: remove ? '' : emoji });
     if (!r) { msg.reactions = JSON.parse(prev); ZG.refreshRow(msg); return; }
     if (r.reactions) { msg.reactions = r.reactions; ZG.refreshRow(msg); }
@@ -377,7 +416,7 @@
     const name = msg.out ? (S.user && S.user.firstName || t('reply')) : (msg.senderName || 'User'), c = aColor(name);
     $('replyBar').style.background = c; $('replyName').style.color = c; $('replyName').textContent = name;
     $('replyText').textContent = msg.text ? msg.text.slice(0, 90) : mediaLabel(msg);
-    $('replyPreview').classList.remove('hidden', 'editing'); if (matchMedia('(hover:hover)').matches) $('msgInput').focus();
+    $('replyPreview').classList.remove('hidden', 'editing'); $('msgInput').focus({ preventScroll: true });
   };
   ZG.openForward = function (msgs) {
     const list = S.dialogs.slice().sort((a, b) => b.date - a.date); const pick = new Set();
@@ -394,10 +433,10 @@
     if (msg.service) return;
     const ctx = $('ctxMenu'), info = ZG.st.info[S.activeChat] || {}, pinned = String(info.pinnedMsgId) === String(msg.id);
     const chat = S.activeChatObj, canWrite = !(chat && chat.type === 'channel' && info.canWrite === false) && !(chat && chat.preview && !info.isMember && !chat.isMember);
-    const link = msgLink(msg), rx = ['👍', '❤️', '🔥', '🥰', '👏', '😁', '🎉', '😢'];
+    const link = msgLink(msg), rx = REACTIONS;
     const isReal = !msg.pending;
     ctx.className = 'ctx-menu msg-ctx';
-    ctx.innerHTML = `${isReal ? `<div class="rx-bar">${rx.map((x, i) => `<button data-rx="${x}" style="--d:${i * 22}ms">${x}</button>`).join('')}</div>` : ''}
+    ctx.innerHTML = `${isReal ? `<div class="rx-bar"><div class="rx-list">${rx.map((x, i) => `<button data-rx="${x}" style="--d:${Math.min(i, 8) * 22}ms">${x}</button>`).join('')}</div><button class="rx-more" aria-label="more">⌄</button></div>` : ''}
       ${canWrite ? `<button class="ctx-item" data-a="reply">${IC.reply}${t('reply')}</button>` : ''}
       ${msg.text ? `<button class="ctx-item" data-a="copy">${IC.copy}${t('copy')}</button>` : ''}
       ${msg.out && isReal && msg.text && (!msg.media || msg.media.kind === 'webpage') ? `<button class="ctx-item" data-a="edit">${IC.edit}${t('edit')}</button>` : ''}
@@ -408,6 +447,7 @@
       <button class="ctx-item" data-a="sel">${IC.mark}${t('select')}</button>
       ${msg.out || (info.canDelete) || (chat && chat.type === 'user') ? `<div class="ctx-sep"></div><button class="ctx-item danger" data-a="del">${IC.trash}${t('delete')}</button>` : ''}`;
     ctx.onclick = ev => {
+      if (ev.target.closest('.rx-more')) { ev.stopPropagation(); ctx.classList.toggle('rx-open'); const b = ctx.getBoundingClientRect(); if (b.bottom > innerHeight - 8) ctx.style.top = Math.max(8, innerHeight - 8 - b.height) + 'px'; return; }
       const rb = ev.target.closest('[data-rx]'); if (rb) { hideCtx(); doReact(msg, rb.dataset.rx); return; }
       const b = ev.target.closest('[data-a]'); if (!b) return; hideCtx();
       ({ reply: () => setReply(msg), copy: () => copyPlain(msg.text), edit: () => startEdit(msg), fwd: () => ZG.openForward([msg]), pin: () => doPin(msg), link: () => copyPlain(link), tr: () => translateMessage(msg.id), sel: () => enterSelect(msg), del: () => doDelete([msg]) })[b.dataset.a]();
@@ -484,8 +524,7 @@
     el.classList.add('busy');
     try {
       const url = await fetchBlob(el.dataset.cid, el.dataset.mid);
-      if (window.ZgramAndroid && ZgramAndroid.saveBase64) { const bl = await (await fetch(url)).blob(); const fr = new FileReader(); await new Promise(r => { fr.onloadend = r; fr.readAsDataURL(bl); }); ZgramAndroid.saveBase64(el.dataset.name || 'file', bl.type || 'application/octet-stream', fr.result.split(',')[1]); el.classList.remove('busy'); return; }
-      const a = document.createElement('a'); a.href = url; a.download = el.dataset.name || 'file'; document.body.appendChild(a); a.click(); a.remove(); }
+      await ZG.saveFile(url, el.dataset.name || 'file'); }
     catch (e) { toast('⚠️ ' + e.message); }
     el.classList.remove('busy');
   }
@@ -576,7 +615,6 @@
     } catch (e) { toast('⚠️ ' + e.message); }
   }
   function pickFile(accept, kind) { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.onchange = () => i.files[0] && sendFileObj(i.files[0], kind); i.click(); }
-  ZG.pollNow = async function () { const chatId = S.activeChat; if (!chatId) return; const res = await api('messages', { chatId, limit: 10 }); if (res.error || S.activeChat !== chatId) return; const seen = renderedSetFor(chatId), arr = S.messages[chatId]; const chat = S.activeChatObj, g = chat && (chat.type === 'group' || chat.type === 'channel'); res.messages.forEach(m => { if (!seen.has(m.id) && !arr.some(x => String(x.id) === String(m.id))) { arr.push(m); seen.add(m.id); appendMsgEl(m, g); S.lastMsgIds[chatId] = Math.max(S.lastMsgIds[chatId] || 0, m.id); } }); };
   window.showAttachMenu = function () {
     const menu = $('attachMenu'), r = $('attachBtn').getBoundingClientRect(), rtl = ZG.isRTL();
     menu.style.bottom = (innerHeight - r.top + 6) + 'px';

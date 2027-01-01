@@ -177,3 +177,20 @@ html[dir=rtl] .bubble-meta{float:left}
 html[dir=rtl] .lb-n{transform:scaleX(-1)}
 .lb-cap{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));color:#fff;opacity:.8;font-size:13px;background:rgba(0,0,0,.4);padding:4px 12px;border-radius:12px}
 @media(max-width:720px){.lb-n{display:none}}
+
+/* 7.1 — scrollable / expandable reaction bar and burst */
+.rx-bar{align-items:center;gap:2px;max-width:min(300px,86vw)}
+.rx-list{display:flex;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.rx-list::-webkit-scrollbar{display:none}
+.rx-list button{flex:0 0 36px}
+.rx-bar .rx-more{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--bg3);font-size:18px;color:var(--text2);animation:none}
+.rx-open .rx-bar{align-items:flex-start}
+.rx-open .rx-list{display:grid;grid-template-columns:repeat(6,1fr);max-height:min(46vh,300px);overflow-y:auto;overflow-x:hidden}
+.rx-open .rx-list button{width:100%;animation:none}
+.rx-open>.ctx-item,.rx-open>.ctx-sep{display:none}
+.rx-burst{position:fixed;z-index:1400;pointer-events:none;width:0;height:0}
+.rx-burst b,.rx-burst i{position:absolute;left:-16px;top:-16px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.rx-burst b{font-size:30px;animation:rxBig .85s var(--ease-spring) both}
+.rx-burst i{font-size:14px;animation:rxOut .75s ease-out both}
+@keyframes rxBig{0%{transform:scale(.2)}45%{transform:scale(1.9) translateY(-14px)}100%{transform:scale(.8) translateY(0);opacity:0}}
+@keyframes rxOut{0%{transform:rotate(var(--a)) translateY(0) scale(.4)}100%{transform:rotate(var(--a)) translateY(calc(var(--r) * -1)) scale(1);opacity:0}}

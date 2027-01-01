@@ -40,25 +40,16 @@
   function send() {
     const mime = rec.mimeType || 'audio/webm', secs = (Date.now() - t0) / 1000, to = chatId;
     rec = null; stream && stream.getTracks().forEach(x => x.stop()); stream = null;
+    const replyToId = S.activeChat === to && S.replyTo && S.replyTo.id || undefined;
     if (cancelled || secs < 0.7 || !chunks.length) return;
     const ext = /ogg/.test(mime) ? 'ogg' : /mp4/.test(mime) ? 'm4a' : 'webm';
     const r = new FileReader();
     r.onload = async () => {
-      say(L('Sending…', 'در حال ارسال…'));
-      if (await ZG.act('send-file', { chatId: to, data: r.result, fileName: 'voice.' + ext, kind: 'voice', duration: secs }) && S.activeChat === to) ZG.pollNow && ZG.pollNow();
+      say(L('Sending…', 'در حال ارسال…')); if (replyToId) cancelReply();
+      if (await ZG.act('send-file', { chatId: to, data: r.result, fileName: 'voice.' + ext, kind: 'voice', duration: secs, replyToId }) && S.activeChat === to) ZG.pollNow && ZG.pollNow();
     };
     r.readAsDataURL(new Blob(chunks, { type: mime }));
   }
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#voiceBtn')) { e.preventDefault(); e.stopPropagation(); start(); } }, true);
 
-  /* double tap / double click on a bubble → ❤ */
-  let last = 0, lastRow = null;
-  document.addEventListener('click', e => {
-    const bub = e.target.closest && e.target.closest('.msgs .bubble');
-    if (!bub || e.target.closest('a,button,input,.spoil,blockquote,pre,code,img,video,audio,canvas,[data-act],.kb-inline,.poll,.reacts')) return;
-    const row = bub.closest('.msg-row'), now = Date.now();
-    if (row && row === lastRow && now - last < 320 && row._msg && !row._msg.pending && !document.querySelector('.msgs.selecting')) {
-      last = 0; getSelection && getSelection().removeAllRanges(); window.ZG && ZG.react && ZG.react(row._msg, '❤');
-    } else { last = now; lastRow = row; }
-  });
 })();

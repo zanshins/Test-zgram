@@ -574,16 +574,23 @@ function buildApp(){
 /* ════════════════════════════════════════════════════════
    INIT APP (after login)
 ════════════════════════════════════════════════════════ */
+const dialogCacheKey=()=>S.user&&S.user.id?'zg_dlg_'+S.user.id:null;
+function readDialogCache(){ try{ return JSON.parse(localStorage.getItem(dialogCacheKey())||'[]'); }catch(_){ return []; } }
+function writeDialogCache(list){ try{ const k=dialogCacheKey(); if(k) localStorage.setItem(k,JSON.stringify(list.slice(0,60))); }catch(_){} }
 async function initApp(){
   registerCurrentAccount();
   buildApp();
   $('loadTxt').textContent='Loading your chats…';
-  const res=await api('dialogs',{limit:50});
+  // show the last known chat list at once, like a native app, then refresh it
+  const cached=readDialogCache();
+  const loading=api('dialogs',{limit:60}); S.dialogsReady=loading;
+  if(cached.length){ S.dialogs=cached; renderDialogs(); $('loadingScreen').style.display='none'; $('appWrap').classList.remove('hidden'); }
+  const res=await loading; S.dialogsReady=null;
   if(res.error){
     toast('⚠️ '+res.error);
-    $('chatList').innerHTML=`<div style="padding:20px;text-align:center;color:var(--red);font-size:13px;line-height:1.6">${esc(res.error)}</div>`;
+    if(!cached.length) $('chatList').innerHTML=`<div style="padding:20px;text-align:center;color:var(--red);font-size:13px;line-height:1.6">${esc(res.error)}</div>`;
   }else{
-    S.dialogs=res.dialogs||[];
+    S.dialogs=res.dialogs||[]; writeDialogCache(S.dialogs);
     renderDialogs();
   }
   if(S.user){
@@ -754,35 +761,36 @@ async function sendMsg(){
   const inp=$('msgInput'),text=inp.value.trim();
   if(!text||!S.activeChat) return;
   const chatId=S.activeChat;
-  inp.value=''; inp.style.height='auto'; cancelReply();
+  // read the reply target BEFORE cancelReply() clears it
+  const replyTo=S.replyTo, replyId=replyTo?.id||null;
+  inp.value=''; inp.style.height='auto'; cancelReply(); inp.dispatchEvent(new Event('input',{bubbles:true}));
   const tmpId='tmp_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
-  const tmp={id:tmpId,text,date:Math.floor(Date.now()/1000),out:true,read:false,replyToMsgId:S.replyTo?.id||null,pending:true};
+  const tmp={id:tmpId,text,date:Math.floor(Date.now()/1000),out:true,read:false,replyToMsgId:replyId,pending:true};
   if(!S.messages[chatId]) S.messages[chatId]=[];
   S.messages[chatId].push(tmp);
   renderedSetFor(chatId).add(tmpId);
   const chat=S.dialogs.find(d=>d.id===chatId),isGroup=chat&&(chat.type==='group'||chat.type==='channel');
   appendMsgEl(tmp, isGroup);
-  if(chat){chat.message=text;chat.date=tmp.date;chat.lastOut=true;} renderDialogs();
+  if(chat){chat.message=text;chat.date=tmp.date;chat.lastOut=true;chat.read=false;} renderDialogs();
 
-  const res=await api('send',{chatId,text,replyToId:tmp.replyToMsgId||null});
+  const res=await api('send',{chatId,text,replyToId:replyId});
+  const row=()=>q(`.msg-row[data-id="${tmpId}"]`);
   if(res.error){
     toast('⚠️ '+res.error);
-    const row=q(`.msg-row[data-id="${tmpId}"]`);
-    if(row){ row.style.opacity='.5'; row.title='Failed to send'; }
+    // give the text (and reply target) back so nothing is lost
+    S.messages[chatId]=(S.messages[chatId]||[]).filter(m=>m!==tmp);
+    row()?.remove();
+    if(S.activeChat===chatId&&!inp.value){ inp.value=text; inp.dispatchEvent(new Event('input',{bubbles:true})); if(replyTo) setReply(replyTo); }
     return;
   }
-  // Reconcile: swap the temporary local id for the real Telegram message id,
-  // and advance lastMsgIds so the next poll never re-adds this same message.
-  const realId = res.message?.id;
-  if(realId!=null){
-    const arr=S.messages[chatId]||[];
-    const idx=arr.findIndex(m=>m.id===tmpId);
-    if(idx!==-1){ arr[idx].id=realId; arr[idx].pending=false; }
-    const row=q(`.msg-row[data-id="${tmpId}"]`);
-    if(row) row.dataset.id=realId;
-    const set=renderedSetFor(chatId); set.delete(tmpId); set.add(realId);
-    S.lastMsgIds[chatId]=Math.max(S.lastMsgIds[chatId]||0, Number(realId)||0);
-  }
+  const realId=res.message?.id;
+  if(realId==null){ tmp.pending=false; return; }
+  const arr=S.messages[chatId]||[];
+  renderedSetFor(chatId).delete(tmpId);
+  if(arr.some(m=>m!==tmp&&m.id===realId)){ S.messages[chatId]=arr.filter(m=>m!==tmp); row()?.remove(); return; }
+  tmp.id=realId; tmp.pending=false; tmp.sentAt=Date.now(); renderedSetFor(chatId).add(realId);
+  const el=row(); if(el){ el.dataset.id=realId; ZG.refreshRow&&ZG.refreshRow(tmp); }
+  S.lastMsgIds[chatId]=Math.max(S.lastMsgIds[chatId]||0, Number(realId)||0);
 }
 
 /* ── POLLING (de-duplicated, and also refreshes read-receipt ticks) ──── */
@@ -1073,31 +1081,37 @@ function buildEmojiPanel(){
     <div class="emoji-search-row"><input class="emoji-search-input" placeholder="Search emoji…" id="emojiSearch"/></div>
     <div class="emoji-grid" id="emojiGrid"></div>
     <div class="emoji-cats" id="emojiCats">${EMOJI_CAT_META.map(c=>`<button class="emoji-cat-btn${c.key===activeCat?' on':''}" data-cat="${c.key}" title="${c.label}" aria-label="${c.label}">${c.icon}</button>`).join('')}</div>`;
-  function renderEmojis(cat,search=''){
-    const grid=$('emojiGrid');
-    let list;
-    if(search) list=Object.values(EMOJI_CATS).flat().filter(e=>e.includes(search));
-    else if(cat==='recent') list=getRecentEmoji();
-    else list=EMOJI_CATS[cat]||[];
-    grid.innerHTML = list.length
-      ? list.map(em=>`<button class="emoji-btn" onclick="insertEmoji('${em}')">${em}</button>`).join('')
-      : `<div style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:13px;padding:24px 10px">${cat==='recent'?'No recently used emoji yet':'No results'}</div>`;
+  const grid=$('emojiGrid');
+  const label=k=>(EMOJI_CAT_META.find(c=>c.key===k)||{}).label||k;
+  const btn=em=>`<button class="emoji-btn" data-e="${em}">${em}</button>`;
+  function render(search=''){
+    if(search){
+      const q=search.toLowerCase(); // by section name, or paste an emoji
+      const list=Object.entries(EMOJI_CATS).flatMap(([k,v])=>label(k).toLowerCase().includes(q)?v:v.filter(e=>e.includes(search)));
+      grid.innerHTML=list.length?list.map(btn).join(''):'<div class="emoji-none">No results</div>';
+      grid.scrollTop=0; return;
+    }
+    const recent=getRecentEmoji();
+    grid.innerHTML=(recent.length?[['recent',recent]]:[]).concat(Object.entries(EMOJI_CATS))
+      .map(([k,v])=>`<div class="emoji-h" data-k="${k}">${label(k)}</div>${v.map(btn).join('')}`).join('');
   }
-  renderEmojis(activeCat);
-  panel.querySelectorAll('.emoji-cat-btn').forEach(btn=>{
-    btn.addEventListener('click',()=>{
-      panel.querySelectorAll('.emoji-cat-btn').forEach(b=>b.classList.remove('on'));
-      btn.classList.add('on'); activeCat=btn.dataset.cat;
-      $('emojiSearch').value='';
-      renderEmojis(activeCat);
-    });
-  });
-  $('emojiSearch').addEventListener('input', e=>renderEmojis(activeCat, e.target.value.trim()));
+  const mark=k=>panel.querySelectorAll('.emoji-cat-btn').forEach(b=>b.classList.toggle('on',b.dataset.cat===k));
+  render(); grid.scrollTop=0;
+  grid.onclick=e=>{ const b=e.target.closest('[data-e]'); if(b){ e.stopPropagation(); insertEmoji(b.dataset.e); } };
+  grid.onscroll=()=>{ let cur; for(const h of grid.querySelectorAll('.emoji-h')){ if(h.offsetTop-grid.offsetTop<=grid.scrollTop+24) cur=h.dataset.k; } if(cur) mark(cur); };
+  panel.querySelectorAll('.emoji-cat-btn').forEach(b=>b.addEventListener('click',()=>{
+    $('emojiSearch').value=''; render();
+    const h=grid.querySelector(`.emoji-h[data-k="${b.dataset.cat}"]`);
+    if(h) grid.scrollTop=h.offsetTop-grid.offsetTop;
+    mark(b.dataset.cat);
+  }));
+  $('emojiSearch').addEventListener('input', e=>render(e.target.value.trim()));
 }
 function insertEmoji(em){
   const inp=$('msgInput'),pos=inp.selectionStart;
   inp.value=inp.value.slice(0,pos)+em+inp.value.slice(pos);
-  inp.focus(); inp.selectionStart=inp.selectionEnd=pos+em.length;
+  if(!$('emojiPanel').classList.contains('zg-dock')) inp.focus();
+  inp.selectionStart=inp.selectionEnd=pos+em.length; inp.dispatchEvent(new Event('input',{bubbles:true}));
   addRecentEmoji(em);
 }
 function showEmojiPanel(){
@@ -2044,9 +2058,8 @@ function copySessionsAsText(){
 function downloadSessionsFile(){
   if(!S.sessions.length){ toast('No sessions loaded'); return; }
   const text=formatSessionsAsText();
-  const blob=new Blob([text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url; a.download=`zgram-sessions-${new Date().toISOString().slice(0,10)}.txt`; a.click(); URL.revokeObjectURL(url);
-  toast('Sessions file downloaded');
+  const blob=new Blob([text],{type:'text/plain;charset=utf-8'});
+  ZG.saveFile(blob,`zgram-sessions-${new Date().toISOString().slice(0,10)}.txt`);
 }
 async function terminateSession(hash){
   if(!(await ZG.confirm((S.lang==='fa'?'پایان نشست':'Terminate session'),(S.lang==='fa'?'این دستگاه بلافاصله از حساب خارج می‌شود.':'This device will be logged out immediately.'),(S.lang==='fa'?'پایان نشست':'Terminate'),true))) return;
@@ -2217,50 +2230,76 @@ function fmtBytes(n){
 }
 async function startBackup(){
   const prog=$('backupProgress'),status=$('backupStatus'),bar=$('backupBar'),exportBtn=$('exportBtn');
-  if(!prog||!status) return;
-  exportBtn.disabled=true; exportBtn.textContent='Exporting…'; prog.style.display='block'; bar.style.width='2%';
+  if(!prog||!status||exportBtn.disabled) return;
+  const fa=S.lang==='fa', T=(en,f)=>fa?f:en;
   const bkMsgs=$('bkMsgs')?.checked,bkContacts=$('bkContacts')?.checked,bkList=$('bkList')?.checked;
   const bkMedia=$('bkMedia')?.checked,bkSessions=$('bkSessions')?.checked;
   const msgLimit=window._msgLimit||100, mediaCapBytes=(window._bkMediaMB||10)*1024*1024;
   const selectedIds=[...qA('.backup-chat-chk')].filter(c=>c.checked).map(c=>c.value);
-  if(!selectedIds.length&&bkMsgs){toast('Select at least one chat');exportBtn.disabled=false;exportBtn.textContent='Export as HTML';return;}
+  if(!selectedIds.length&&bkMsgs){toast(T('Select at least one chat','حداقل یک چت انتخاب کنید'));return;}
+  exportBtn.disabled=true; exportBtn.textContent=T('Exporting…','در حال ساخت بکاپ…'); prog.style.display='block'; status.style.color=''; bar.style.width='2%';
   const u=S.user||{},userName=[u.firstName,u.lastName].filter(Boolean).join(' ')||'Unknown';
   let chatData=[],contactsData=[],sessionsData=[];
-
-  if(bkMsgs){
-    for(let i=0;i<selectedIds.length;i++){
-      const cid=selectedIds[i],chat=S.dialogs.find(d=>d.id===cid);if(!chat) continue;
-      status.textContent=`Fetching ${chat.name} (${i+1}/${selectedIds.length})…`;
-      bar.style.width=Math.round(((i)/selectedIds.length)*60)+'%';
-      const res=await api('messages',{chatId:cid,limit:msgLimit===-1?500:msgLimit});
-      const messages=res.messages||[];
-      if(bkMedia){
-        const withMedia=messages.filter(m=>m.media);
-        for(let j=0;j<withMedia.length;j++){
-          const m=withMedia[j];
-          status.textContent=`${chat.name}: media ${j+1}/${withMedia.length}…`;
-          try{
-            const mr=await api('media/download',{chatId:cid,msgId:m.id,maxSizeBytes:mediaCapBytes});
-            if(mr && !mr.skipped) m.mediaData={ kind:mr.kind, mimeType:mr.mimeType, fileName:mr.fileName, size:mr.size, data:mr.data };
-            else if(mr?.skipped) m.mediaSkipped = mr.reason==='too-large' ? `Skipped (${fmtBytes(mr.size||0)}, over limit)` : null;
-          }catch(_){}
+  const stat={messages:0,media:0,skipped:0,failed:0}, errors=[];
+  try{
+    if(bkMsgs){
+      for(let i=0;i<selectedIds.length;i++){
+        const cid=selectedIds[i],chat=S.dialogs.find(d=>d.id===cid);if(!chat) continue;
+        status.textContent=`${T('Fetching','دریافت')} ${chat.name} (${i+1}/${selectedIds.length})…`;
+        bar.style.width=Math.round((i/selectedIds.length)*60)+'%';
+        // page backwards until the requested amount (or the whole history) is collected
+        const want=msgLimit===-1?20000:msgLimit; let messages=[],offsetId;
+        while(messages.length<want){
+          const res=await api('messages',{chatId:cid,limit:Math.min(100,want-messages.length),offsetId});
+          if(res.error){ errors.push(`${chat.name}: ${res.error}`); break; }
+          const page=res.messages||[]; if(!page.length) break;
+          messages=page.concat(messages); offsetId=Number(page[0].id);
+          status.textContent=`${chat.name}: ${messages.length} ${T('messages','پیام')}…`;
         }
+        stat.messages+=messages.length;
+        if(bkMedia){
+          const withMedia=messages.filter(m=>m.media&&m.media.kind!=='webpage');
+          for(let j=0;j<withMedia.length;j++){
+            const m=withMedia[j];
+            status.textContent=`${chat.name}: ${T('media','مدیا')} ${j+1}/${withMedia.length}…`;
+            try{
+              const mr=await api('media/download',{chatId:cid,msgId:m.id,maxSizeBytes:mediaCapBytes});
+              if(mr&&mr.data){ m.mediaData={kind:mr.kind,mimeType:mr.mimeType,fileName:mr.fileName,size:mr.size,data:mr.data}; stat.media++; }
+              else if(mr&&mr.skipped){ stat.skipped++; m.mediaSkipped=mr.reason==='too-large'?`Skipped (${fmtBytes(mr.size||0)}, over limit)`:null; }
+              else stat.failed++;
+            }catch(_){ stat.failed++; }
+          }
+        }
+        chatData.push({chat,messages});
       }
-      chatData.push({chat,messages});
     }
+    bar.style.width='70%';
+    if(bkContacts){status.textContent=T('Fetching contacts…','دریافت مخاطبین…');const res=await api('contacts');if(res.error) errors.push(res.error);contactsData=res.contacts||S.dialogs.filter(d=>d.type==='user').map(d=>({name:d.name,id:d.id}));}
+    bar.style.width='82%';
+    if(bkSessions){status.textContent=T('Fetching devices…','دریافت دستگاه‌ها…');const res=await api('sessions');if(res.error) errors.push(res.error);sessionsData=res.sessions||[];}
+    bar.style.width='90%';
+    status.textContent=T('Building file…','ساخت فایل…');
+    const html=buildBackupHTML({user:{name:userName,...u},chats:bkList?S.dialogs:[],chatMessages:chatData,contacts:contactsData,sessions:sessionsData,exportDate:new Date().toLocaleString(),msgLimit});
+    const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+    const name=`zgram-backup-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.html`;
+    status.textContent=T('Saving file…','در حال ذخیره‌ی فایل…');
+    const saved=await ZG.saveFile(blob,name,p=>{ bar.style.width=(90+p*10)+'%'; });
+    bar.style.width='100%';
+    status.style.color=saved.ok?'var(--green)':'var(--red)';
+    status.style.whiteSpace='pre-line';
+    status.textContent=[
+      saved.ok?T('Backup saved','بکاپ ذخیره شد ✓'):T('Saving failed','ذخیره نشد: ')+(saved.error||''),
+      `${name} — ${fmtBytes(blob.size)}`,
+      saved.where||'',
+      `${T('Chats','چت')}: ${chatData.length} · ${T('Messages','پیام')}: ${stat.messages}`,
+      bkMedia?`${T('Media','مدیا')}: ${stat.media} · ${T('skipped','رد شده')}: ${stat.skipped} · ${T('failed','ناموفق')}: ${stat.failed}`:'',
+      errors.length?`${T('Errors','خطاها')}: ${errors.slice(0,3).join(' | ')}`:''
+    ].filter(Boolean).join('\n');
+  }catch(e){
+    status.style.color='var(--red)'; status.textContent=T('Backup failed: ','بکاپ ناموفق بود: ')+e.message;
+  }finally{
+    exportBtn.disabled=false; exportBtn.textContent='Export as HTML';
   }
-  bar.style.width='70%';
-  if(bkContacts){status.textContent='Fetching contacts…';const res=await api('contacts');contactsData=res.contacts||S.dialogs.filter(d=>d.type==='user').map(d=>({name:d.name,id:d.id}));}
-  bar.style.width='82%';
-  if(bkSessions){status.textContent='Fetching devices & sessions…';const res=await api('sessions');sessionsData=res.sessions||[];}
-  bar.style.width='92%';
-  status.textContent='Building HTML…';
-  const html=buildBackupHTML({user:{name:userName,...u},chats:bkList?S.dialogs:[],chatMessages:chatData,contacts:contactsData,sessions:sessionsData,exportDate:new Date().toLocaleString(),msgLimit});
-  bar.style.width='100%';
-  const blob=new Blob([html],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url; a.download=`zgram-backup-${new Date().toISOString().slice(0,10)}.html`; a.click(); URL.revokeObjectURL(url);
-  status.textContent='Export complete! Check your downloads.'; status.style.color='var(--green)';
-  exportBtn.disabled=false; exportBtn.textContent='Export as HTML'; toast('Backup exported successfully!');
 }
 
 /* ── BACKUP HTML BUILDER — a real mini "app" with neon glow & animation ──── */
@@ -2732,6 +2771,7 @@ async function doLogout(){
   const loggedOutSession=S.session;
   saveAccounts(getAccounts().filter(a=>a.session!==loggedOutSession));
   localStorage.removeItem('tg_session');localStorage.removeItem('tg_user');
+  Object.keys(localStorage).filter(k=>k.startsWith('zg_dlg_')).forEach(k=>localStorage.removeItem(k));
   S.session=null;S.user=null;S.dialogs=[];S.messages={};
   const remaining=getAccounts();
   if(remaining.length){

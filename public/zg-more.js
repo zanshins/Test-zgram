@@ -33,6 +33,26 @@
     } catch (_) { delete box.dataset.busy; } /* the still thumbnail stays */
   }), { rootMargin: '80px' });
 
+  /* a message that is a single emoji plays Telegram's animation; tap to replay */
+  const emojiData = new Map();
+  const getEmoji = e => { if (!emojiData.has(e)) emojiData.set(e, (async () => {
+    const r = await api('anim-emoji', { emoji: e }); if (!r || !r.data) return null;
+    const bin = Uint8Array.from(atob(r.data), c => c.charCodeAt(0));
+    return new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  })().catch(() => { emojiData.delete(e); return null; })); return emojiData.get(e); };
+  const emojiSeen = new IntersectionObserver(es => es.forEach(async en => {
+    if (!en.isIntersecting || S.powerSaving || !window.DecompressionStream) return;
+    const box = en.target; emojiSeen.unobserve(box);
+    const json = await getEmoji(box.textContent.trim()); if (!json || !box.isConnected) return;
+    const lib = await lottieLib(), host = el('div', 'zg-aemoji'); box.appendChild(host);
+    const a = lib.loadAnimation({ container: host, renderer: 'svg', loop: false, autoplay: true, animationData: JSON.parse(json) });
+    box.classList.add('zg-live');
+    box.addEventListener('click', e => { e.stopPropagation(); a.goToAndPlay(0); ZG.vibrate && ZG.vibrate(8); });
+  }), { threshold: .6 });
+  const ONE = /^\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*$/u;
+  const scan = () => document.querySelectorAll('#msgs .big-emoji:not([data-ae])').forEach(b => { b.dataset.ae = '1'; if (ONE.test(b.textContent.trim())) emojiSeen.observe(b); });
+  new MutationObserver(scan).observe(document.getElementById('msgs') || document.body, { childList: true, subtree: true });
+
   /* GIFs start by themselves when they scroll into view, as in Telegram */
   const gifs = new IntersectionObserver(es => es.forEach(en => {
     const g = en.target, v = g.querySelector('video');

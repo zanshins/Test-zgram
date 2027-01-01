@@ -522,7 +522,7 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
   route('react', async (c, b) => {
     const peer = await c.getInputEntity(b.chatId);
     await c.invoke(new Api.messages.SendReaction({
-      peer, msgId: Number(b.msgId), reaction: b.emoji ? [new Api.ReactionEmoji({ emoticon: b.emoji })] : [],
+      peer, msgId: Number(b.msgId), reaction: b.emoji ? [new Api.ReactionEmoji({ emoticon: String(b.emoji).replace(/\uFE0F/g, '') })] : [],
     }));
     const r = await c.getMessages(b.chatId, { ids: [Number(b.msgId)] });
     return { success: true, reactions: r && r[0] ? reactionsOf(r[0]) : [] };
@@ -752,11 +752,27 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     const mime = buf.slice(0, 4).toString() === 'RIFF' ? 'image/webp' : buf[0] === 0x89 ? 'image/png' : 'image/jpeg';
     return { data: `data:${mime};base64,${Buffer.from(buf).toString('base64')}` };
   });
+  const animEmoji = new Map(); // account -> Map(emoji -> document)
+  route('anim-emoji', async (c, b) => {
+    const key = acc(b); let map = animEmoji.get(key);
+    if (!map) {
+      const set = await c.invoke(new Api.messages.GetStickerSet({ stickerset: new Api.InputStickerSetAnimatedEmoji(), hash: 0 }));
+      const byId = new Map(set.documents.map(d => [String(d.id), d]));
+      map = new Map();
+      for (const p of set.packs) { const d = byId.get(String(p.documents[0])); if (d) map.set(p.emoticon.replace(/\uFE0F/g, ''), d); }
+      animEmoji.set(key, map);
+    }
+    const d = map.get(String(b.emoji || '').replace(/\uFE0F/g, ''));
+    if (!d) return { data: null };
+    const buf = await c.downloadMedia(new Api.MessageMediaDocument({ document: d }), {});
+    return { data: buf && buf.length ? Buffer.from(buf).toString('base64') : null };
+  });
   route('sticker-send', async (c, b) => {
     const d = docCache.get(acc(b) + ':' + b.id);
     if (!d) throw new Error('Sticker expired, open the panel again');
     const peer = await c.getInputEntity(b.chatId);
-    await c.invoke(new Api.messages.SendMedia({ peer, media: new Api.InputMediaDocument({ id: new Api.InputDocument({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference }) }), message: '', randomId: bigInt(Math.floor(Math.random() * 1e15)) }));
+    await c.invoke(new Api.messages.SendMedia({ peer, media: new Api.InputMediaDocument({ id: new Api.InputDocument({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference }) }), message: '', replyTo: b.replyToId ? new Api.InputReplyToMessage({ replyToMsgId: Number(b.replyToId) }) : undefined,
+      randomId: bigInt(Math.floor(Math.random() * 1e15)) }));
     return { success: true };
   });
 

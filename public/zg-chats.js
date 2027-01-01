@@ -166,12 +166,31 @@
     if (q) h += `<div class="g-sec first">${t('g_chats')}</div>`;
     h += chats.length ? chats.map(rowHTML).join('') : (q ? '' : `<div class="empty-list"><div class="el-ico">${IC.chat}</div>${t('no_chats')}</div>`);
     if (q) h += globalHTML();
+    if (finger.down && !st.animate) { finger.dirty = true; return; } // redraw after the touch ends
     const keep = list.scrollTop;
-    list.innerHTML = h;
     list.classList.toggle('anim', st.animate && !ZG.reduced()); st.animate = false;
+    patchList(list, h);
     if (list._q === q) list.scrollTop = keep; list._q = q;
-    hydrateAvatars(list);
   };
+  /* Keep every row whose markup did not change: no avatar flicker, no lost taps. */
+  function patchList(list, html) {
+    const tpl = document.createElement('template'); tpl.innerHTML = html;
+    const key = n => n.classList.contains('ci-wrap') ? 'c:' + (n.dataset.id || 'arch') : '';
+    const old = new Map(); [...list.children].forEach(n => { const k = key(n); if (k) old.set(k, n); });
+    const fresh = [];
+    const next = [...tpl.content.children].map(n => {
+      const k = key(n), sig = n.outerHTML.replace(/ style="--i:\d+"/, ''), prev = k && old.get(k);
+      if (prev && prev._sig === sig) return prev;
+      n._sig = sig; fresh.push(n); return n;
+    });
+    next.forEach((n, i) => { if (list.children[i] !== n) list.insertBefore(n, list.children[i] || null); });
+    while (list.children.length > next.length) list.lastElementChild.remove();
+    fresh.forEach(n => hydrateAvatars(n));
+  }
+  const finger = { down: false, dirty: false, t: 0 };
+  document.addEventListener('touchstart', e => { if (e.target.closest && e.target.closest('#chatList')) { finger.down = true; clearTimeout(finger.t); } }, { capture: true, passive: true });
+  const lift = () => { if (!finger.down) return; clearTimeout(finger.t); finger.t = setTimeout(() => { finger.down = false; if (finger.dirty) { finger.dirty = false; renderDialogs(); } }, 350); };
+  ['touchend', 'touchcancel'].forEach(n => document.addEventListener(n, lift, { capture: true, passive: true }));
   let tabsSig = '';
   function buildTabsIfNeeded() {
     const sig = [S.lang, S.filter, st.folders.map(f => f.id + f.title).join(), S.dialogs.filter(c => c.unreadCount > 0 && !c.muted).length].join('|');
@@ -185,7 +204,9 @@
     if (document.hidden || !S.session || !$('chatList')) return;
     const r = await ZG.act('dialogs', { limit: 60 }, true); if (!r || !r.dialogs) return;
     r.dialogs.forEach(d => { if (S.activeChat === d.id) { d.unreadCount = 0; } });
-    S.dialogs = r.dialogs;
+    const before = S.dialogs.find(d => d.id === S.activeChat), after = r.dialogs.find(d => d.id === S.activeChat);
+    S.dialogs = r.dialogs; writeDialogCache(r.dialogs);
+    if (after && (!before || after.date > before.date || after.message !== before.message)) ZG.pollNow && ZG.pollNow();
     const l = $('chatList');
     if (l && !l.querySelector('.ci-wrap.swiping') && !S.search) renderDialogs();
   }
@@ -195,7 +216,7 @@
   window.initApp = async function () {
     await _initApp.apply(this, arguments);
     loadFolders(); loadArchive();
-    clearInterval(st.dlgTimer); st.dlgTimer = setInterval(refreshDialogs, 9000);
+    clearInterval(st.dlgTimer); st.dlgTimer = setInterval(refreshDialogs, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDialogs(); });
   };
 
@@ -356,12 +377,19 @@
     $('chatView').classList.add('open'); $('ca').classList.add('slide-in'); $('sb').classList.add('slide-out');
     document.body.classList.add('chat-open');
     const area = $('msgs');
-    if (!wasOpen) { area.innerHTML = '<div class="msg-skel">' + Array.from({ length: 7 }, (_, i) => `<div class="sk ${i % 3 === 1 ? 'o' : 'i'}" style="width:${38 + (i * 17) % 40}%"></div>`).join('') + '</div>'; }
+    const cached = !st.focusMsg && !(S.gap && S.gap[chatId]) && (S.messages[chatId] || []).filter(m => !m.pending).slice(-60);
+    const instant = !wasOpen && cached && cached.length > 0;
+    if (instant) { S.messages[chatId] = cached; renderMessages(chatId); }
+    else if (!wasOpen) { area.innerHTML = '<div class="msg-skel">' + Array.from({ length: 7 }, (_, i) => `<div class="sk ${i % 3 === 1 ? 'o' : 'i'}" style="width:${38 + (i * 17) % 40}%"></div>`).join('') + '</div>'; }
     st.hooks.open.forEach(fn => { try { fn(chat); } catch (e) { console.error(e); } });
     loadInfo(chat);
-    const res = await api('messages', { chatId, limit: 50 });
+    let askedAt = Date.now(), res = await api('messages', { chatId, limit: 50 });
+    if (res.error && S.dialogsReady) { await S.dialogsReady; askedAt = Date.now(); res = await api('messages', { chatId, limit: 50 }); } // right after a cold start
     if (seq !== openSeq) return;
-    if (res.error) { area.innerHTML = `<div class="msg-loading" style="color:var(--red)">${E(res.error)}</div>`; return; }
+    if (res.error) { if (instant) toast('⚠️ ' + res.error); else area.innerHTML = `<div class="msg-loading" style="color:var(--red)">${E(res.error)}</div>`; return; }
+    if (S.gap) delete S.gap[chatId];
+    const overlaps = instant && (res.messages || []).some(m => cached.some(c => c.id === m.id));
+    if (overlaps) { ZG.mergeLatest(chatId, res.messages, true, askedAt); renderDialogs(); return; }
     S.messages[chatId] = res.messages || [];
     S.lastMsgIds[chatId] = res.messages && res.messages.length ? Math.max(...res.messages.map(m => Number(m.id) || 0)) : 0;
     renderMessages(chatId);

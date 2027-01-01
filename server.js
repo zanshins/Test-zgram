@@ -16,6 +16,9 @@ app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, file) => { if (/\.(html|js|css|webmanifest)$/.test(file)) res.setHeader('Cache-Control', 'no-cache'); },
 }));
 
+// animated-sticker player, served from our own origin (no third-party script next to the session)
+app.get('/vendor/lottie.js', (_, res) => res.sendFile(require.resolve('lottie-web/build/player/lottie_light.min.js'), { maxAge: '30d' }));
+
 const API_ID   = parseInt(process.env.API_ID   || '2040');
 const API_HASH = process.env.API_HASH           || 'b18441a1ff607e10a989891a5462e627';
 const clients  = new Map(); // sessionKey → TelegramClient

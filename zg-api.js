@@ -111,6 +111,7 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
       if (aud) { out.duration = aud.duration || 0; out.title = aud.title || ''; out.performer = aud.performer || ''; if (aud.waveform) out.waveform = decodeWaveform(aud.waveform); }
       if (vid) { out.duration = vid.duration || 0; out.width = vid.w || 0; out.height = vid.h || 0; }
       const st = by('DocumentAttributeSticker'); if (st) out.emoji = st.alt || '';
+      if (kind === 'sticker') out.anim = mimeType === 'application/x-tgsticker' ? 'tgs' : mimeType === 'video/webm' ? 'webm' : '';
       return out;
     }
     return { kind: 'other', label: '📎 Attachment' };
@@ -756,6 +757,74 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     const peer = await c.getInputEntity(b.chatId);
     await c.invoke(new Api.messages.SendMedia({ peer, media: new Api.InputMediaDocument({ id: new Api.InputDocument({ id: d.id, accessHash: d.accessHash, fileReference: d.fileReference }) }), message: '', randomId: bigInt(Math.floor(Math.random() * 1e15)) }));
     return { success: true };
+  });
+
+  /* ───────── voice-to-text ───────── */
+  route('transcribe', async (c, b) => {
+    const peer = await c.getInputEntity(b.chatId);
+    const r = await c.invoke(new Api.messages.TranscribeAudio({ peer, msgId: Number(b.msgId) }));
+    return { pending: !!r.pending, text: r.text || '' };
+  });
+
+  /* ───────── stories (view only; views are never reported back) ───────── */
+  const storyCache = new Map(); // "account:peer:storyId" -> media
+  const storyPeerCache = new Map(); // "account:peer" -> entity
+  const remember = (map, k, v) => { map.set(k, v); if (map.size > 600) map.delete(map.keys().next().value); };
+  route('stories', async (c, b) => {
+    const r = await c.invoke(new Api.stories.GetAllStories({}));
+    const ents = new Map([...(r.users || []), ...(r.chats || [])].map(e => [idOf(e), e]));
+    const out = [];
+    for (const ps of (r.peerStories || []).slice(0, 30)) {
+      const id = peerIdStr(ps.peer), e = ents.get(id);
+      if (!e) continue;
+      remember(storyPeerCache, acc(b) + ':' + id, e);
+      out.push({ id, name: nameOf(e), maxReadId: ps.maxReadId || 0,
+        stories: (ps.stories || []).filter(x => x.className !== 'StoryItemDeleted').map(x => {
+          if (x.media) remember(storyCache, acc(b) + ':' + id + ':' + x.id, x.media);
+          return { id: x.id, date: x.date || 0, caption: x.caption || '' };
+        }) });
+    }
+    return { peers: out.filter(p => p.stories.length) };
+  });
+  route('story-media', async (c, b) => {
+    const key = acc(b) + ':' + b.peerId + ':' + b.storyId;
+    let media = storyCache.get(key), caption = '';
+    if (!media) { // the feed only carries a stub for older stories
+      const ent = storyPeerCache.get(acc(b) + ':' + b.peerId);
+      if (!ent) throw new Error('Story expired, refresh the list');
+      const r = await c.invoke(new Api.stories.GetStoriesByID({ peer: await c.getInputEntity(ent), id: [Number(b.storyId)] }));
+      const it = (r.stories || [])[0];
+      media = it && it.media; caption = (it && it.caption) || '';
+      if (media) remember(storyCache, key, media);
+    }
+    if (!media) throw new Error('Story not available');
+    const doc = media.document;
+    if (doc && Number(doc.size) > 24 * 1024 * 1024) throw new Error('Story too large to open here');
+    const buf = await c.downloadMedia(media, {});
+    if (!buf || !buf.length) throw new Error('Download failed');
+    return { data: Buffer.from(buf).toString('base64'), mime: (doc && doc.mimeType) || 'image/jpeg', caption };
+  });
+
+  /* ───────── news: newest posts of the most recently active channels ───────── */
+  const newsCache = new Map();
+  route('news', async (c, b) => {
+    const hit = newsCache.get(acc(b));
+    if (hit && Date.now() - hit.at < 60000) return hit.val;
+    const dialogs = await c.getDialogs({ limit: 100 });
+    const channels = dialogs.filter(d => d.entity && d.entity.className === 'Channel' && d.entity.broadcast).slice(0, 12);
+    const posts = [];
+    for (let i = 0; i < channels.length; i += 4) {
+      await Promise.all(channels.slice(i, i + 4).map(async d => {
+        const msgs = await c.getMessages(d.entity, { limit: 3 }).catch(() => []);
+        for (const m of msgs) {
+          if (!m || m.className !== 'Message' || (!m.message && !m.media)) continue;
+          posts.push({ chatId: idOf(d.entity), title: nameOf(d.entity), msgId: m.id, date: m.date, text: (m.message || '').slice(0, 600), views: Number(m.views || 0), hasPhoto: !!(m.media && (m.media.photo || m.media.document)) });
+        }
+      }));
+    }
+    const val = { posts: posts.sort((x, y) => y.date - x.date) };
+    remember(newsCache, acc(b), { at: Date.now(), val });
+    return val;
   });
 
   const missing = need.filter(p => !p.split('.').reduce((o, k) => (o ? o[k] : undefined), Api));

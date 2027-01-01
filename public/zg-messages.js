@@ -104,6 +104,7 @@
       if (r.width && r.height && !el.style.aspectRatio) el.style.aspectRatio = r.width + '/' + r.height;
     } else el.classList.add('nothumb');
   }
+  ZG.fetchBlob = (c, m) => fetchBlob(c, m);
   function observeThumbs(root) { root.querySelectorAll('[data-thumb]:not([data-obs])').forEach(el => { el.dataset.obs = 1; io ? io.observe(el) : loadThumbInto(el); }); }
 
   /* ───── media blocks ───── */
@@ -125,7 +126,7 @@
       case 'video': case 'gif': case 'round':
         return `<div class="mm mm-video${m.kind === 'round' ? ' round' : ''}" data-open="video" data-kind="${m.kind}" data-thumb data-cid="${cid}" data-mid="${id}" style="${m.kind === 'round' ? 'width:200px;aspect-ratio:1' : sizeBox(m, 340)}"><i class="shim"></i>
           <button class="mm-play" aria-label="Play">${PLAY}</button><span class="mm-tag">${m.kind === 'gif' ? 'GIF' : dur(m.duration) + (m.size ? ' · ' + bytes(m.size) : '')}</span></div>`;
-      case 'sticker': return `<div class="mm mm-sticker" data-thumb data-cid="${cid}" data-mid="${id}" style="width:150px;aspect-ratio:1"><span class="st-emoji">${E(m.emoji || '🙂')}</span></div>`;
+      case 'sticker': return `<div class="mm mm-sticker" data-anim="${m.anim || ''}" data-thumb data-cid="${cid}" data-mid="${id}" style="width:150px;aspect-ratio:1"><span class="st-emoji">${E(m.emoji || '🙂')}</span></div>`;
       case 'voice': case 'audio': {
         const isV = m.kind === 'voice', wf = (m.waveform && m.waveform.length ? m.waveform : Array.from({ length: 32 }, (_, i) => 6 + ((i * 7) % 20)));
         const mx = Math.max(...wf, 1);
@@ -338,7 +339,8 @@
   async function doDelete(list) {
     const chatId = S.activeChat; const real = list.filter(m => !m.pending);
     const ok = await ZG.confirm(list.length > 1 ? t('del_n', { n: list.length }) : t('del_title'), t('del_text'), t('delete'), true); if (!ok) return;
-    if (real.length) { const r = await ZG.act('delete', { chatId, msgIds: real.map(m => m.id) }); if (!r) return; }
+    if (real.length && ZG.undoDelete) { ZG.undoDelete(chatId, real.map(m => m.id), () => { for (const m of list) { const el = area().querySelector(`.msg-row[data-id="${CSS.escape(String(m.id))}"]`); el && el.classList.add('zg-gone'); } }); exitSelect(); return; }
+    else if (real.length) { const r = await ZG.act('delete', { chatId, msgIds: real.map(m => m.id) }); if (!r) return; }
     const gone = new Set(list.map(m => String(m.id)));
     S.messages[chatId] = curMsgs().filter(m => !gone.has(String(m.id)));
     gone.forEach(id => { const el = q(`.msg-row[data-id="${CSS.escape(id)}"]`); if (el) { el.classList.add('leaving'); setTimeout(() => el.remove(), 220); } });

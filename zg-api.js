@@ -719,7 +719,7 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
   const docCache = new Map(); // "account:docId" -> Document, needed to thumbnail and re-send it
   const acc = b => String(b.sessionString).slice(-16);
   const keep = (b, d) => {
-    docCache.set(acc(b) + ':' + d.id, d);
+    docCache.set(acc(b) + ':' + String(d.id), d);
     if (docCache.size > 4000) docCache.delete(docCache.keys().next().value);
     const st = (d.attributes || []).find(a => a.className === 'DocumentAttributeSticker');
     return { id: String(d.id), emoji: (st && st.alt) || '' };
@@ -745,8 +745,9 @@ module.exports = function registerZgramApi(app, { getClient, Api, pro }) {
     if (!d) return { data: null };
     const th = (d.thumbs || []).filter(t => t.w).pop();
     const media = new Api.MessageMediaDocument({ document: d });
-    let buf = th ? await c.downloadMedia(media, { thumb: th.type }).catch(() => null) : null;
-    if ((!buf || !buf.length) && /^image\//.test(d.mimeType) && Number(d.size) < 512000) buf = await c.downloadMedia(media, {}).catch(() => null);
+    const warn = e => { console.warn('[Zgram] sticker thumb:', e.message); return null; };
+    let buf = th ? await c.downloadMedia(media, { thumb: th.type }).catch(warn) : null;
+    if ((!buf || !buf.length) && /^image\//.test(d.mimeType) && Number(d.size) < 512000) buf = await c.downloadMedia(media, {}).catch(warn);
     if (!buf || !buf.length) return { data: null };
     const mime = buf.slice(0, 4).toString() === 'RIFF' ? 'image/webp' : buf[0] === 0x89 ? 'image/png' : 'image/jpeg';
     return { data: `data:${mime};base64,${Buffer.from(buf).toString('base64')}` };

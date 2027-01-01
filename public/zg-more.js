@@ -33,6 +33,15 @@
     } catch (_) { delete box.dataset.busy; } /* the still thumbnail stays */
   }), { rootMargin: '80px' });
 
+  /* GIFs start by themselves when they scroll into view, as in Telegram */
+  const gifs = new IntersectionObserver(es => es.forEach(en => {
+    const g = en.target, v = g.querySelector('video');
+    if (v) { en.isIntersecting ? v.play().catch(() => {}) : v.pause(); return; }
+    if (en.isIntersecting && g.classList.contains('loaded') && !g.classList.contains('busy') && !S.powerSaving && localStorage.getItem('zg_autodl_photos') !== '0') g.click();
+  }), { threshold: 0.5 });
+  new MutationObserver(list => list.forEach(x => { const g = x.target; if (g.matches && g.matches('.mm-video[data-kind="gif"].loaded:not([data-zg])')) { g.dataset.zg = '1'; gifs.observe(g); } }))
+    .observe(document.getElementById('msgs') || document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
   /* ── undo delete (5 s, like Telegram) ── */
   let pending = null;
   async function commit() {
